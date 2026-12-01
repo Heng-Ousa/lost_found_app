@@ -1,0 +1,27 @@
+import 'package:get/get.dart';
+
+import '../localization/locale_keys.dart';
+
+class FormValidator {
+  FormValidator._();
+
+  static String? required(String? v, [String field = '']) =>
+      (v == null || v.trim().isEmpty)
+      ? '$field ${LocaleKeys.fieldRequired.tr}'
+      : null;
+
+  static String? email(String? v) {
+    if (v == null || v.trim().isEmpty) return LocaleKeys.emailRequired.tr;
+    final ok = RegExp(r'^[\w\.\-]+@([\w\-]+\.)+[\w\-]{2,}$').hasMatch(v.trim());
+    return ok ? null : LocaleKeys.invalidEmail.tr;
+  }
+
+  static String? password(String? v) {
+    if (v == null || v.isEmpty) return LocaleKeys.passwordRequired.tr;
+    if (v.length < 12) return LocaleKeys.minimumPasswordLength.tr;
+    return null;
+  }
+
+  static String? loginPassword(String? v) =>
+      (v == null || v.isEmpty) ? LocaleKeys.passwordRequired.tr : null;
+}
