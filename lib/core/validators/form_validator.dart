@@ -24,4 +24,17 @@ class FormValidator {
 
   static String? loginPassword(String? v) =>
       (v == null || v.isEmpty) ? LocaleKeys.passwordRequired.tr : null;
+
+  static String? optionalPhone(String? v) {
+    final phone = v?.trim() ?? '';
+    if (phone.isEmpty) return null;
+    if (!RegExp(r'^\+?[0-9\s().-]+$').hasMatch(phone)) {
+      return LocaleKeys.invalidPhone.tr;
+    }
+
+    final digitCount = phone.replaceAll(RegExp(r'\D'), '').length;
+    return digitCount >= 7 && digitCount <= 15
+        ? null
+        : LocaleKeys.invalidPhone.tr;
+  }
 }

@@ -55,6 +55,9 @@ Required endpoints:
 | `POST` | `/api/auth/refresh` | Exchange a refresh token |
 | `GET` | `/api/auth/me` | Restore the current user |
 
+Registration accepts `name`, `email`, and `password`, plus an optional `phone`
+field when provided.
+
 Registration and login should return the same `data` shape. Refresh should
 return:
 
@@ -223,6 +226,11 @@ class SecureStorageService {
 
 Use secure storage for credentials and tokens. Do not store passwords or
 refresh tokens in plain `GetStorage`, SharedPreferences, SQLite, or logs.
+Login and registration also cache the returned user profile in secure storage.
+On startup, `/api/auth/me` refreshes that profile. If the request fails for a
+non-authentication reason, the cached profile keeps the existing session
+available; an unauthorized response clears the profile and tokens. Logging
+out clears both.
 
 ## 5. Auth controller
 
@@ -246,10 +254,21 @@ class AuthController extends GetxController {
       return;
     }
 
+    final cachedUser = await repo.getCachedUser();
     final result = await getCurrentUser(const NoParams());
-    result.fold(
-      (_) => user.value = null,
-      (currentUser) => user.value = currentUser,
+    await result.fold<Future<void>>(
+      (failure) async {
+        if (failure is UnauthorizedFailure) {
+          user.value = null;
+          await repo.clearLocalSession();
+        } else {
+          user.value = cachedUser;
+        }
+      },
+      (currentUser) async {
+        user.value = currentUser;
+        await repo.cacheUser(currentUser);
+      },
     );
   }
 
@@ -291,9 +310,10 @@ class SplashController extends GetxController {
 }
 ```
 
-If `/api/auth/me` returns `401`, refresh the access token automatically or clear
-the local session. The repository currently delegates this decision to the
-Dio auth interceptor.
+If `/api/auth/me` returns `401`, the auth interceptor attempts a refresh and
+the controller clears the local session if authentication still fails. Other
+server or connectivity failures retain the cached profile and token so a
+temporary outage does not force the user to sign in again.
 
 ## 7. Login
 
@@ -392,8 +412,9 @@ class SignupParams {
   final String name;
   final String email;
   final String password;
+  final String? phone;
 
-  const SignupParams(this.name, this.email, this.password);
+  const SignupParams(this.name, this.email, this.password, {this.phone});
 }
 
 Future<void> submit() async {
@@ -405,6 +426,7 @@ Future<void> submit() async {
       nameCtrl.text.trim(),
       emailCtrl.text.trim(),
       passwordCtrl.text,
+      phone: phoneCtrl.text.trim().isEmpty ? null : phoneCtrl.text.trim(),
     ),
   );
   isLoading.value = false;
@@ -424,8 +446,9 @@ Common validation rules:
 ```text
 Name:       required
 Email:      required and syntactically valid
+Phone:      optional; if provided, use 7-15 digits
 Password:   at least 12 characters
-Confirm:    must exactly match the password
+Consent:    Terms and Privacy Policy must be accepted
 ```
 
 Backend validation is mandatory. Never rely on the UI validation alone.
@@ -781,11 +804,11 @@ User submits form
 
 ```text
 User submits registration form
-  -> validate name/email/password locally
+  -> validate name/email/optional phone/password and required consent locally
   -> SignupUseCase
   -> AuthRepository.signup
   -> AuthRemoteDataSource.signup
-  -> POST /api/auth/register
+  -> POST /api/auth/register with optional phone
   -> save access/refresh tokens
   -> set AuthController.user
   -> navigate to /home

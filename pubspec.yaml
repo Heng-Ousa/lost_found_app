@@ -67,6 +67,7 @@ flutter:
     - .env.development
     # - .env.production
     - assets/translations/
+    - assets/data/onboarding.json
     # - assets/images/logo/
   # fonts:
   #   - family: Poppins

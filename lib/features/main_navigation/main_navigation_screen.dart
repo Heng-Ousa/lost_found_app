@@ -11,6 +11,7 @@ import 'custom_bottom_navigation_bar.dart';
 import 'home/home_tab.dart';
 import 'profile/profile_tab.dart';
 import 'search/search_tab.dart';
+import 'settings/settings_screen.dart';
 
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
@@ -37,61 +38,68 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     final user = authController.user.value;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_tabTitles[_selectedIndex].tr),
-        actions: [
-          Obx(
-            () => PopupMenuButton<ThemeMode>(
-              tooltip: LocaleKeys.theme.tr,
-              icon: Icon(_themeIcon(themeController.themeMode.value)),
-              onSelected: themeController.setThemeMode,
-              itemBuilder: (context) => [
-                _themeMenuItem(ThemeMode.system, LocaleKeys.system),
-                _themeMenuItem(ThemeMode.light, LocaleKeys.light),
-                _themeMenuItem(ThemeMode.dark, LocaleKeys.dark),
+      appBar: _selectedIndex == 0
+          ? null
+          : AppBar(
+              title: Text(_tabTitles[_selectedIndex].tr),
+              actions: [
+                Obx(
+                  () => PopupMenuButton<ThemeMode>(
+                    tooltip: LocaleKeys.theme.tr,
+                    icon: Icon(_themeIcon(themeController.themeMode.value)),
+                    onSelected: themeController.setThemeMode,
+                    itemBuilder: (context) => [
+                      _themeMenuItem(ThemeMode.system, LocaleKeys.system),
+                      _themeMenuItem(ThemeMode.light, LocaleKeys.light),
+                      _themeMenuItem(ThemeMode.dark, LocaleKeys.dark),
+                    ],
+                  ),
+                ),
+                Obx(() {
+                  final currentLocale = languageController.locale.value;
+                  return PopupMenuButton<Locale>(
+                    tooltip: LocaleKeys.language.tr,
+                    icon: const Icon(Icons.language),
+                    onSelected: languageController.setLocale,
+                    itemBuilder: (context) =>
+                        LocaleConfig.supportedLocales.map((locale) {
+                          final label = locale.languageCode == 'en'
+                              ? LocaleKeys.english.tr
+                              : LocaleKeys.khmer.tr;
+                          return PopupMenuItem(
+                            value: locale,
+                            child: Row(
+                              children: [
+                                Text(label),
+                                if (currentLocale == locale) ...[
+                                  const Spacer(),
+                                  const Icon(Icons.check),
+                                ],
+                              ],
+                            ),
+                          );
+                        }).toList(),
+                  );
+                }),
+                IconButton(
+                  tooltip: LocaleKeys.logout.tr,
+                  onPressed: authController.logout,
+                  icon: const Icon(Icons.logout),
+                ),
               ],
             ),
-          ),
-          Obx(() {
-            final currentLocale = languageController.locale.value;
-            return PopupMenuButton<Locale>(
-              tooltip: LocaleKeys.language.tr,
-              icon: const Icon(Icons.language),
-              onSelected: languageController.setLocale,
-              itemBuilder: (context) =>
-                  LocaleConfig.supportedLocales.map((locale) {
-                    final label = locale.languageCode == 'en'
-                        ? LocaleKeys.english.tr
-                        : LocaleKeys.khmer.tr;
-                    return PopupMenuItem(
-                      value: locale,
-                      child: Row(
-                        children: [
-                          Text(label),
-                          if (currentLocale == locale) ...[
-                            const Spacer(),
-                            const Icon(Icons.check),
-                          ],
-                        ],
-                      ),
-                    );
-                  }).toList(),
-            );
-          }),
-          IconButton(
-            tooltip: LocaleKeys.logout.tr,
-            onPressed: authController.logout,
-            icon: const Icon(Icons.logout),
-          ),
-        ],
-      ),
       body: IndexedStack(
         index: _selectedIndex,
         children: [
-          HomeTab(user: user),
+          HomeTab(onOpenSearch: () => setState(() => _selectedIndex = 1)),
           const SearchTab(),
           const ChatTab(),
-          ProfileTab(user: user),
+          ProfileTab(
+            user: user,
+            onOpenSettings: () => Get.to<void>(
+              () => const SettingsScreen(),
+            ),
+          ),
         ],
       ),
       bottomNavigationBar: CustomBottomNavigationBar(

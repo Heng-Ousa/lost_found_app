@@ -10,28 +10,25 @@ class LoginController extends GetxController {
   final LoginUseCase _login;
   LoginController(this._login);
 
-  final formKey = GlobalKey<FormState>();
   final emailCtrl = TextEditingController();
   final passwordCtrl = TextEditingController();
 
   final isLoading = false.obs;
   final obscure = true.obs;
 
-  Future<void> submit() async {
+  Future<void> submit(GlobalKey<FormState> formKey) async {
     if (!(formKey.currentState?.validate() ?? false)) return;
 
     isLoading.value = true;
-    final result =
-        await _login(LoginParams(emailCtrl.text.trim(), passwordCtrl.text));
+    final result = await _login(
+      LoginParams(emailCtrl.text.trim(), passwordCtrl.text),
+    );
     isLoading.value = false;
 
-    result.fold(
-      (failure) => AppDialog.showError(failure.message),
-      (user) {
-        Get.find<AuthController>().setUser(user);
-        Get.offAllNamed(AppRoutes.home);
-      },
-    );
+    result.fold((failure) => AppDialog.showError(failure.message), (user) {
+      Get.find<AuthController>().setUser(user);
+      Get.offAllNamed(AppRoutes.home);
+    });
   }
 
   @override

@@ -1,6 +1,5 @@
 import 'package:get/get.dart';
 import 'package:l_f_app/features/auth/presentation/bindings/auth_binding.dart';
-
 import '../../app/middleware/auth_middleware.dart';
 import '../../app/middleware/guest_middleware.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';

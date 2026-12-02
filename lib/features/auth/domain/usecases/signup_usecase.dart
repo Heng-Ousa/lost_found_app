@@ -7,7 +7,9 @@ import '../repositories/auth_repository.dart';
 
 class SignupParams {
   final String name, email, password;
-  const SignupParams(this.name, this.email, this.password);
+  final String? phone;
+
+  const SignupParams(this.name, this.email, this.password, {this.phone});
 }
 
 class SignupUseCase implements UseCase<UserEntity, SignupParams> {
@@ -16,5 +18,5 @@ class SignupUseCase implements UseCase<UserEntity, SignupParams> {
 
   @override
   Future<Either<Failure, UserEntity>> call(SignupParams p) =>
-      _repo.signup(p.name, p.email, p.password);
+      _repo.signup(p.name, p.email, p.password, phone: p.phone);
 }

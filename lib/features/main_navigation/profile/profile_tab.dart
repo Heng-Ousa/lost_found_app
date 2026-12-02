@@ -5,9 +5,14 @@ import '../../../core/localization/locale_keys.dart';
 import '../../auth/domain/entities/user_entity.dart';
 
 class ProfileTab extends StatelessWidget {
-  const ProfileTab({super.key, required this.user});
+  const ProfileTab({
+    super.key,
+    required this.user,
+    required this.onOpenSettings,
+  });
 
   final UserEntity? user;
+  final VoidCallback onOpenSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -30,6 +35,16 @@ class ProfileTab extends StatelessWidget {
           user?.name ?? '',
           textAlign: TextAlign.center,
           style: theme.textTheme.titleLarge,
+        ),
+        const SizedBox(height: 20),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.settings_outlined),
+            title: Text(LocaleKeys.settings.tr),
+            subtitle: Text(LocaleKeys.settingsSubtitle.tr),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: onOpenSettings,
+          ),
         ),
         const SizedBox(height: 28),
         Text(

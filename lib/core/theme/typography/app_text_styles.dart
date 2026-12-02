@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -20,7 +19,7 @@ abstract final class AppTextStyles {
       );
     }
 
-    return GoogleFonts.poppins(
+    return GoogleFonts.barlow(
       fontSize: fontSize,
       fontWeight: fontWeight,
       height: height,

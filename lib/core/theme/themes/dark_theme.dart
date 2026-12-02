@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_dimensions.dart';
@@ -44,10 +45,15 @@ abstract final class DarkTheme {
   );
 
   static ThemeData theme(String languageCode) {
-    final textTheme = AppTextStyles.textTheme(languageCode).apply(
-      bodyColor: colorScheme.onSurface,
-      displayColor: colorScheme.onSurface,
-    );
+    final appTextTheme = AppTextStyles.textTheme(languageCode);
+    final textTheme =
+        (languageCode == 'km'
+                ? appTextTheme
+                : GoogleFonts.barlowTextTheme(appTextTheme))
+            .apply(
+              bodyColor: colorScheme.onSurface,
+              displayColor: colorScheme.onSurface,
+            );
 
     final borderRadius = BorderRadius.circular(AppDimensions.radius);
 

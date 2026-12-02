@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../../../app/routes/app_routes.dart';
@@ -6,24 +9,66 @@ import '../../../../core/constants/storage_keys.dart';
 import '../../../../core/localization/locale_keys.dart';
 import '../../../../core/storage/local_storage_service.dart';
 import '../../../../core/widgets/app_dialog.dart';
+import '../../data/models/onboarding_slide.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 
 class OnboardingController extends GetxController {
   OnboardingController(this._storage, this._auth);
 
+  static const _slidesAsset = 'assets/data/onboarding.json';
+
   final LocalStorageService _storage;
   final AuthController _auth;
 
-  static const pageCount = 3;
   final pageController = PageController();
   final currentPage = 0.obs;
   final isCompleting = false.obs;
+  final isLoadingSlides = true.obs;
+  final slideLoadError = ''.obs;
+  final slides = <OnboardingSlide>[].obs;
 
   void onPageChanged(int index) => currentPage.value = index;
 
+  @override
+  void onInit() {
+    super.onInit();
+    loadSlides();
+  }
+
+  Future<void> loadSlides() async {
+    isLoadingSlides.value = true;
+    slideLoadError.value = '';
+
+    try {
+      final raw = await rootBundle.loadString(_slidesAsset);
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) {
+        throw const FormatException('Onboarding data must be a list.');
+      }
+
+      final loadedSlides = decoded.map((item) {
+        if (item is! Map) {
+          throw const FormatException('Invalid onboarding slide data.');
+        }
+        return OnboardingSlide.fromJson(Map<String, dynamic>.from(item));
+      }).toList();
+
+      if (loadedSlides.isEmpty) {
+        throw const FormatException('Onboarding data cannot be empty.');
+      }
+
+      slides.assignAll(loadedSlides);
+    } on Exception catch (error) {
+      Get.log('Onboarding data could not be loaded: $error', isError: true);
+      slideLoadError.value = error.toString();
+    } finally {
+      isLoadingSlides.value = false;
+    }
+  }
+
   Future<void> next() async {
-    if (isCompleting.value) return;
-    if (currentPage.value == pageCount - 1) {
+    if (isCompleting.value || slides.isEmpty) return;
+    if (currentPage.value == slides.length - 1) {
       await complete();
       return;
     }

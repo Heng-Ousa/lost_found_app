@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 
 class AppTextField extends StatelessWidget {
   final TextEditingController controller;
-  final String label;
+  final String? label;
   final bool obscure;
   final TextInputType? keyboardType;
   final String? Function(String?)? validator;
   final Widget? suffix;
+  final String? hintText;
 
   const AppTextField({
     super.key,
@@ -16,6 +17,7 @@ class AppTextField extends StatelessWidget {
     this.keyboardType,
     this.validator,
     this.suffix,
+    this.hintText,
   });
 
   @override
@@ -28,7 +30,11 @@ class AppTextField extends StatelessWidget {
         obscureText: obscure,
         keyboardType: keyboardType,
         validator: validator,
-        decoration: InputDecoration(labelText: label, suffixIcon: suffix),
+        decoration: InputDecoration(
+          labelText: label,
+          hintText: hintText,
+          suffixIcon: suffix,
+        ),
       ),
     );
   }

@@ -1,0 +1,29 @@
+[
+  {
+    "titleKey": "onboarding_welcome_title",
+    "bodyKey": "onboarding_welcome_body",
+    "icon": "location",
+    "isLocationStep": false,
+    "nextButtonKey": "onboarding_next"
+  },
+  {
+    "titleKey": "onboarding_explore_title",
+    "bodyKey": "onboarding_explore_body",
+    "icon": "map",
+    "isLocationStep": false,
+    "nextButtonKey": "onboarding_next"
+  },
+  {
+    "titleKey": "onboarding_account_title",
+    "bodyKey": "onboarding_account_body",
+    "icon": "chat",
+    "isLocationStep": false,
+    "nextButtonKey": "onboarding_get_started"
+  },
+  {
+    "titleKey": "onboarding_location_title",
+    "bodyKey": "onboarding_location_body",
+    "icon": "target",
+    "isLocationStep": true
+  }
+]

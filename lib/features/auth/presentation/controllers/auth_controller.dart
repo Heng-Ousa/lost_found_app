@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 
 import '../../../../app/routes/app_routes.dart';
+import '../../../../core/errors/failure.dart';
 import '../../../../core/usecases/usecase.dart';
 import '../../domain/entities/user_entity.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -23,14 +24,20 @@ class AuthController extends GetxController {
       user.value = null;
       return;
     }
+    final cachedUser = await _repo.getCachedUser();
     final result = await _getCurrentUser(const NoParams());
     await result.fold<Future<void>>(
-      (_) async {
-        user.value = null;
-        await _repo.clearLocalSession();
+      (failure) async {
+        if (failure is UnauthorizedFailure) {
+          user.value = null;
+          await _repo.clearLocalSession();
+        } else {
+          user.value = cachedUser;
+        }
       },
       (restoredUser) async {
         user.value = restoredUser;
+        await _repo.cacheUser(restoredUser);
       },
     );
   }
