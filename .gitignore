@@ -32,10 +32,6 @@ migrate_working_dir/
 .pub/
 /build/
 /coverage/
-.env
-.env.*
-!.env.development
-
 # Symbolication related
 app.*.symbols
 
