@@ -54,7 +54,6 @@ const _reports = [
 
 class HomeTab extends StatefulWidget {
   const HomeTab({super.key, this.onOpenSearch});
-
   final VoidCallback? onOpenSearch;
 
   @override
@@ -73,7 +72,6 @@ class _HomeTabState extends State<HomeTab> {
         : _reports
               .where((report) => report.category == _selectedCategory)
               .toList();
-
     if (_selectedView == _HomeView.map) {
       return SafeArea(
         child: Padding(
