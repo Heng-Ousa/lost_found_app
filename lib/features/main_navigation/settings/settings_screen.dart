@@ -6,6 +6,7 @@ import '../../../core/localization/locale_config.dart';
 import '../../../core/localization/locale_keys.dart';
 import '../../../core/theme/theme_controller.dart';
 import '../../auth/presentation/controllers/auth_controller.dart';
+import 'account_security_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -85,6 +86,19 @@ class SettingsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           _SectionHeading(title: LocaleKeys.account.tr),
+          Card(
+            child: Column(
+              children: [
+                for (final action in SecurityAction.values)
+                  ListTile(
+                    leading: Icon(action.icon),
+                    title: Text(action.title),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Get.to(() => AccountSecurityScreen(action: action)),
+                  ),
+              ],
+            ),
+          ),
           Card(
             child: ListTile(
               leading: Icon(
