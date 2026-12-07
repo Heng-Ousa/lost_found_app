@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../../app/routes/app_routes.dart';
 import '../../../../core/localization/locale_keys.dart';
 import '../../../../core/validators/form_validator.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -49,11 +50,9 @@ class _LoginFormState extends State<LoginForm> {
         const SizedBox(height: 4),
         Align(
           alignment: Alignment.centerLeft,
-          child: Text(
-            LocaleKeys.forgotPassword.tr,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+          child: TextButton(
+            onPressed: () => Get.toNamed(AppRoutes.passwordRecovery),
+            child: Text(LocaleKeys.forgotPassword.tr),
           ),
         ),
         const SizedBox(height: 12),
