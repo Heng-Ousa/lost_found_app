@@ -17,7 +17,7 @@ class LoginController extends GetxController {
   final obscure = true.obs;
 
   Future<void> submit(GlobalKey<FormState> formKey) async {
-    if (!(formKey.currentState?.validate() ?? false)) return;
+    if (isLoading.value || !(formKey.currentState?.validate() ?? false)) return;
 
     isLoading.value = true;
     final result = await _login(

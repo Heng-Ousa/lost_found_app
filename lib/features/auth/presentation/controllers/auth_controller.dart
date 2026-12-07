@@ -28,7 +28,7 @@ class AuthController extends GetxController {
     final result = await _getCurrentUser(const NoParams());
     await result.fold<Future<void>>(
       (failure) async {
-        if (failure is UnauthorizedFailure) {
+        if (failure is UnauthorizedFailure || failure.statusCode == 403) {
           user.value = null;
           await _repo.clearLocalSession();
         } else {

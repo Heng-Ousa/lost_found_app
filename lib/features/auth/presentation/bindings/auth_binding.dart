@@ -7,7 +7,7 @@ class AuthBinding extends Bindings {
   @override
   void dependencies() {
     Get.lazyPut(() => LoginController(Get.find()));
-    Get.lazyPut(() => PasswordRecoveryController());
+    Get.lazyPut(() => PasswordRecoveryController(Get.find()));
     Get.lazyPut(() => SignupController(Get.find()));
   }
 }

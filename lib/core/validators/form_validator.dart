@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:get/get.dart';
 
 import '../localization/locale_keys.dart';
@@ -17,8 +19,10 @@ class FormValidator {
   }
 
   static String? password(String? v) {
-    if (v == null || v.isEmpty) return LocaleKeys.passwordRequired.tr;
-    if (v.length < 12) return LocaleKeys.minimumPasswordLength.tr;
+    if (v == null || v.trim().isEmpty) return LocaleKeys.passwordRequired.tr;
+    if (v.runes.length < 8 || utf8.encode(v).length > 72) {
+      return LocaleKeys.minimumPasswordLength.tr;
+    }
     return null;
   }
 

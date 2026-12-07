@@ -21,6 +21,13 @@ class LocaleKeys {
   static const alreadyHaveAccount = 'already_have_account';
   static const loginEmailHint = 'login_email_hint';
   static const loginPasswordHint = 'login_password_hint';
+  static const checkEmail = 'check_email';
+  static const resetTitle = 'reset_title';
+  static const resetSent = 'reset_sent';
+  static const resetPrompt = 'reset_prompt';
+  static const sendResetLink = 'send_reset_link';
+  static const returnToLogin = 'return_to_login';
+  static const cancelReset = 'cancel_reset';
   static const forgotPassword = 'forgot_password';
   static const or = 'or';
   static const googleContinue = 'google_continue';

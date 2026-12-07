@@ -6,7 +6,8 @@ class ApiEndpoints {
   static const signup = '/api/auth/register';
   static const logout = '/api/auth/logout';
   static const refreshToken = '/api/auth/refresh';
-  static const me = '/api/auth/me';
+  static const me = '/api/users/me';
+  static const forgotPassword = '/api/auth/forgot-password';
 
   // Products
   static const products = '/products';

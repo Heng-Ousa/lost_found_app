@@ -17,7 +17,7 @@ class SignupController extends GetxController {
   final isLoading = false.obs;
 
   Future<void> submit(GlobalKey<FormState> formKey) async {
-    if (!(formKey.currentState?.validate() ?? false)) return;
+    if (isLoading.value || !(formKey.currentState?.validate() ?? false)) return;
 
     isLoading.value = true;
     final phone = phoneCtrl.text.trim();
