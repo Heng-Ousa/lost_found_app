@@ -12,7 +12,7 @@ class UserModel extends UserEntity {
         id: json['id'].toString(),
         name: json['name'] ?? '',
         email: json['email'] ?? '',
-        avatar: json['avatar'],
+        avatar: json['profilePhotoUrl'] ?? json['avatar'],
       );
 }
 
@@ -29,8 +29,8 @@ class AuthResponseModel {
 
   factory AuthResponseModel.fromJson(Map<String, dynamic> json) =>
       AuthResponseModel(
-        accessToken: json['access_token'] as String,
-        refreshToken: json['refresh_token'] as String?,
+        accessToken: json['accessToken'] as String,
+        refreshToken: json['refreshToken'] as String,
         user: UserModel.fromJson(
           (json['user'] as Map).cast<String, dynamic>(),
         ),

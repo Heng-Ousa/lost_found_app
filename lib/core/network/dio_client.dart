@@ -25,7 +25,12 @@ class DioClient {
     dio.interceptors.addAll([
       AuthInterceptor(dio, storage),
       ErrorInterceptor(),
-      if (kDebugMode) LogInterceptor(requestBody: true, responseBody: true),
+      if (kDebugMode)
+        LogInterceptor(
+          requestHeader: false,
+          responseHeader: false,
+          error: false,
+        ),
     ]);
   }
 }

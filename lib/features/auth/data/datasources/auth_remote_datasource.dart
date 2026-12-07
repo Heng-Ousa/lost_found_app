@@ -8,6 +8,7 @@ abstract class AuthRemoteDataSource {
   Future<AuthResponseModel> login(LoginRequestModel req);
   Future<AuthResponseModel> signup(SignupRequestModel req);
   Future<void> logout();
+  Future<void> requestPasswordReset(String email);
   Future<UserModel> getCurrentUser();
 }
 
@@ -31,16 +32,12 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   Future<void> logout() => _api.post(ApiEndpoints.logout);
 
   @override
+  Future<void> requestPasswordReset(String email) =>
+      _api.post(ApiEndpoints.forgotPassword, data: {'email': email.trim()});
+
+  @override
   Future<UserModel> getCurrentUser() async {
     final res = await _api.get(ApiEndpoints.me);
-    final data = res['data'];
-    if (data is! Map) {
-      throw Exception('Invalid /api/auth/me response');
-    }
-    final user = data['user'];
-    if (user is! Map) {
-      throw Exception('Invalid /api/auth/me user payload');
-    }
-    return UserModel.fromJson(user.cast<String, dynamic>());
+    return UserModel.fromJson(res['data'] as Map<String, dynamic>);
   }
 }

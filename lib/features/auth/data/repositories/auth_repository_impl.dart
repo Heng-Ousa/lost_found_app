@@ -65,6 +65,16 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<Either<Failure, Unit>> requestPasswordReset(String email) async {
+    try {
+      await _remote.requestPasswordReset(email);
+      return const Right(unit);
+    } catch (e) {
+      return Left(ErrorHandler.toFailure(e));
+    }
+  }
+
+  @override
   Future<Either<Failure, Unit>> logout() async {
     try {
       await _remote.logout();

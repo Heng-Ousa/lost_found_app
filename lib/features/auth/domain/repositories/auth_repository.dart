@@ -12,6 +12,7 @@ abstract class AuthRepository {
     String? phone,
   });
   Future<Either<Failure, Unit>> logout();
+  Future<Either<Failure, Unit>> requestPasswordReset(String email);
   Future<Either<Failure, UserEntity>> getCurrentUser();
   Future<UserEntity?> getCachedUser();
   Future<void> cacheUser(UserEntity user);
