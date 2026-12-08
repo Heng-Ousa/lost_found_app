@@ -18,6 +18,13 @@ class AppConfig {
     return url.toString();
   }
 
+  static String get googleServerClientId {
+    const override = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
+    return override.isNotEmpty
+        ? override
+        : dotenv.env['GOOGLE_SERVER_CLIENT_ID'] ?? '';
+  }
+
   static String get env => dotenv.env['ENV'] ?? 'development';
   static bool get isProd => env == 'production';
 

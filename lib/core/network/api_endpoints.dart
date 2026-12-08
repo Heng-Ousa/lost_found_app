@@ -3,6 +3,7 @@ class ApiEndpoints {
 
   // Auth
   static const login = '/api/auth/login';
+  static const googleMobile = '/api/auth/google/mobile';
   static const signup = '/api/auth/register';
   static const logout = '/api/auth/logout';
   static const refreshToken = '/api/auth/refresh';

@@ -7,6 +7,7 @@ import '../models/signup_request_model.dart';
 abstract class AuthRemoteDataSource {
   Future<AuthResponseModel> login(LoginRequestModel req);
   Future<AuthResponseModel> signup(SignupRequestModel req);
+  Future<AuthResponseModel> loginWithGoogle(String idToken);
   Future<void> logout();
   Future<void> requestPasswordReset(String email);
   Future<UserModel> getCurrentUser();
@@ -25,6 +26,15 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   @override
   Future<AuthResponseModel> signup(SignupRequestModel req) async {
     final res = await _api.post(ApiEndpoints.signup, data: req.toJson());
+    return AuthResponseModel.fromJson(res['data']);
+  }
+
+  @override
+  Future<AuthResponseModel> loginWithGoogle(String idToken) async {
+    final res = await _api.post(
+      ApiEndpoints.googleMobile,
+      data: {'idToken': idToken},
+    );
     return AuthResponseModel.fromJson(res['data']);
   }
 

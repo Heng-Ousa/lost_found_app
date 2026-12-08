@@ -54,6 +54,8 @@
   "cancel_reset": "Cancel",
   "forgot_password": "Forgot password?",
   "or": "or",
+  "google_config_missing": "Google sign-in needs a server client ID.",
+  "google_sign_in_failed": "Google sign-in failed. Check your connection and Android OAuth settings.",
   "google_continue": "Continue with Google",
   "new_here": "New here?",
   "register": "Register",

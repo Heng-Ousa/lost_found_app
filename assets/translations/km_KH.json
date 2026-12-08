@@ -53,6 +53,8 @@
   "cancel_reset": "បោះបង់",
   "forgot_password": "ភ្លេចពាក្យសម្ងាត់?",
   "or": "ឬ",
+  "google_config_missing": "សូមកំណត់លេខសម្គាល់កម្មវិធីសម្រាប់ម៉ាស៊ីនមេ Google។",
+  "google_sign_in_failed": "ការចូលតាម Google បានបរាជ័យ។ សូមពិនិត្យការតភ្ជាប់ និងការកំណត់ Android OAuth។",
   "google_continue": "បន្តជាមួយ Google",
   "new_here": "ទើបមកថ្មីមែនទេ?",
   "register": "ចុះឈ្មោះ",
