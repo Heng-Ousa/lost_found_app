@@ -89,6 +89,8 @@ class AuthInterceptor extends QueuedInterceptor {
 
     options.headers['Authorization'] = 'Bearer $access';
     try {
+      final data = options.data;
+      if (data is FormData) options.data = data.clone();
       handler.resolve(await transport.fetch<dynamic>(options));
     } on DioException catch (failure) {
       handler.next(failure);

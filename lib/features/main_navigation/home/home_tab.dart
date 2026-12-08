@@ -8,9 +8,9 @@ import 'home_map_preview.dart';
 import 'home_report_card.dart';
 
 class HomeTab extends StatefulWidget {
-  const HomeTab({super.key, this.onOpenSearch});
+  const HomeTab({super.key, this.onOpenSearch, this.onPhotoSearch});
 
-  final VoidCallback? onOpenSearch;
+  final VoidCallback? onOpenSearch, onPhotoSearch;
 
   @override
   State<HomeTab> createState() => _HomeTabState();
@@ -37,7 +37,10 @@ class _HomeTabState extends State<HomeTab> {
             children: [
               const HomeLocationHeader(compact: true),
               const SizedBox(height: 16),
-              HomeSearchField(onTap: widget.onOpenSearch),
+              HomeSearchField(
+                onTap: widget.onOpenSearch,
+                onPhotoSearch: widget.onPhotoSearch,
+              ),
               const SizedBox(height: 16),
               HomeViewHeader(
                 title: LocaleKeys.homeNearYou.tr,
@@ -58,7 +61,10 @@ class _HomeTabState extends State<HomeTab> {
         children: [
           const HomeLocationHeader(),
           const SizedBox(height: 16),
-          HomeSearchField(onTap: widget.onOpenSearch),
+          HomeSearchField(
+            onTap: widget.onOpenSearch,
+            onPhotoSearch: widget.onPhotoSearch,
+          ),
           const SizedBox(height: 12),
           HomeCategoryFilters(
             selectedCategory: _selectedCategory,

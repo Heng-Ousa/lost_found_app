@@ -6,6 +6,8 @@ import '../../core/localization/locale_config.dart';
 import '../../core/localization/locale_keys.dart';
 import '../../core/theme/theme_controller.dart';
 import '../auth/presentation/controllers/auth_controller.dart';
+import '../ai/assistant_sheet.dart';
+import '../ai/report_screen.dart';
 import 'chat/chat_tab.dart';
 import 'custom_bottom_navigation_bar.dart';
 import 'home/home_tab.dart';
@@ -22,6 +24,7 @@ class MainNavigationScreen extends StatefulWidget {
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
   var _selectedIndex = 0;
+  var _photoRequest = 0;
 
   static const _tabTitles = [
     LocaleKeys.home,
@@ -38,7 +41,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     final user = authController.user.value;
 
     return Scaffold(
-      appBar: _selectedIndex == 0
+      appBar: _selectedIndex <= 1
           ? null
           : AppBar(
               title: Text(_tabTitles[_selectedIndex].tr),
@@ -91,18 +94,44 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       body: IndexedStack(
         index: _selectedIndex,
         children: [
-          HomeTab(onOpenSearch: () => setState(() => _selectedIndex = 1)),
-          const SearchTab(),
+          HomeTab(
+            onOpenSearch: () => setState(() => _selectedIndex = 1),
+            onPhotoSearch: () => setState(() {
+              _selectedIndex = 1;
+              _photoRequest++;
+            }),
+          ),
+          SearchTab(active: _selectedIndex == 1, photoRequest: _photoRequest),
           const ChatTab(),
           ProfileTab(
             user: user,
-            onOpenSettings: () => Get.to<void>(
-              () => const SettingsScreen(),
-            ),
+            onOpenSettings: () => Get.to<void>(() => const SettingsScreen()),
           ),
         ],
       ),
+      floatingActionButton: FloatingActionButton.small(
+        tooltip: 'Ask Lost & Found',
+        onPressed: () => showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          showDragHandle: true,
+          builder: (_) => const AssistantSheet(),
+        ),
+        child: const Icon(Icons.auto_awesome_outlined),
+      ),
       bottomNavigationBar: CustomBottomNavigationBar(
+        onActionPressed: () async {
+          final created = await Navigator.push<bool>(
+            context,
+            MaterialPageRoute(builder: (_) => const ReportScreen()),
+          );
+          if (created == true && context.mounted) {
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(const SnackBar(content: Text('Report submitted.')));
+          }
+        },
         selectedIndex: _selectedIndex,
         onDestinationSelected: (index) {
           setState(() => _selectedIndex = index);
