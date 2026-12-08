@@ -13,6 +13,7 @@ class AuthInterceptor extends QueuedInterceptor {
 
   static const _publicPaths = {
     ApiEndpoints.login,
+    ApiEndpoints.googleMobile,
     ApiEndpoints.signup,
     ApiEndpoints.refreshToken,
     ApiEndpoints.forgotPassword,

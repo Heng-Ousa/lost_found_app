@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -67,31 +68,43 @@ class LoginScreen extends GetView<LoginController> {
                     const SizedBox(height: 16),
                     SizedBox(
                       height: 48,
-                      child: OutlinedButton(
-                        onPressed: null,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: theme.colorScheme.onSurface,
-                          disabledForegroundColor: theme.colorScheme.onSurface,
-                          side: BorderSide(
-                            color: theme.colorScheme.outlineVariant,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CustomPaint(painter: _GoogleMarkPainter()),
+                      child: Obx(() {
+                        final busy = controller.isLoading.value;
+                        return OutlinedButton(
+                          onPressed:
+                              busy ||
+                                  kIsWeb ||
+                                  defaultTargetPlatform !=
+                                      TargetPlatform.android
+                              ? null
+                              : controller.signInWithGoogle,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: theme.colorScheme.onSurface,
+                            disabledForegroundColor:
+                                theme.colorScheme.onSurface,
+                            side: BorderSide(
+                              color: theme.colorScheme.outlineVariant,
                             ),
-                            const SizedBox(width: 10),
-                            Text(LocaleKeys.googleContinue.tr),
-                          ],
-                        ),
-                      ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CustomPaint(
+                                  painter: _GoogleMarkPainter(),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Text(LocaleKeys.googleContinue.tr),
+                            ],
+                          ),
+                        );
+                      }),
                     ),
                     const SizedBox(height: 16),
                     Row(

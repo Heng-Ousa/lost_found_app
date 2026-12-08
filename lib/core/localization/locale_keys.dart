@@ -54,6 +54,8 @@ class LocaleKeys {
   static const cancelReset = 'cancel_reset';
   static const forgotPassword = 'forgot_password';
   static const or = 'or';
+  static const googleConfigMissing = 'google_config_missing';
+  static const googleSignInFailed = 'google_sign_in_failed';
   static const googleContinue = 'google_continue';
   static const newHere = 'new_here';
   static const register = 'register';

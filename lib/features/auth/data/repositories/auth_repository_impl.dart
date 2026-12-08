@@ -18,14 +18,20 @@ class AuthRepositoryImpl implements AuthRepository {
   AuthRepositoryImpl(this._remote, this._storage);
 
   @override
-  Future<Either<Failure, UserEntity>> login(
-    String email,
-    String password,
+  Future<Either<Failure, UserEntity>> login(String email, String password) =>
+      _saveLogin(
+        _remote.login(LoginRequestModel(email: email, password: password)),
+      );
+
+  @override
+  Future<Either<Failure, UserEntity>> loginWithGoogle(String idToken) =>
+      _saveLogin(_remote.loginWithGoogle(idToken));
+
+  Future<Either<Failure, UserEntity>> _saveLogin(
+    Future<AuthResponseModel> request,
   ) async {
     try {
-      final res = await _remote.login(
-        LoginRequestModel(email: email, password: password),
-      );
+      final res = await request;
       await _storage.saveTokens(
         access: res.accessToken,
         refresh: res.refreshToken,

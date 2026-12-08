@@ -7,6 +7,37 @@ import 'package:mocktail/mocktail.dart';
 class _Api extends Mock implements ApiClient {}
 
 void main() {
+  test(
+    'Google mobile login exchanges the ID token for an app session',
+    () async {
+      final api = _Api();
+      final remote = AuthRemoteDataSourceImpl(api);
+      when(
+        () => api.post('/api/auth/google/mobile', data: any(named: 'data')),
+      ).thenAnswer(
+        (_) async => {
+          'data': {
+            'accessToken': 'app-access',
+            'refreshToken': 'app-refresh',
+            'user': {'id': '123', 'name': 'Test', 'email': 'test@example.com'},
+          },
+        },
+      );
+
+      final session = await remote.loginWithGoogle('google-id-token');
+      final body = verify(
+        () => api.post(
+          '/api/auth/google/mobile',
+          data: captureAny(named: 'data'),
+        ),
+      ).captured.single;
+      expect(body, {'idToken': 'google-id-token'});
+      expect(session.accessToken, 'app-access');
+      expect(session.refreshToken, 'app-refresh');
+      expect(session.user.id, '123');
+    },
+  );
+
   test('login and profile decode Spring response envelopes', () async {
     final api = _Api();
     final remote = AuthRemoteDataSourceImpl(api);
