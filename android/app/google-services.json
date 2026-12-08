@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "59708802535",
+    "project_id": "lost-and-found-noti",
+    "storage_bucket": "lost-and-found-noti.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:59708802535:android:956d0b78930cb633e5a942",
+        "android_client_info": {
+          "package_name": "com.example.l_f_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDGw3DE1GsPzkpCZeuKMXiv-6yacusNf7k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
