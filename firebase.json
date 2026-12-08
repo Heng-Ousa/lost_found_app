@@ -1,0 +1,25 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "lost-and-found-noti",
+          "appId": "1:59708802535:android:956d0b78930cb633e5a942",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "lost-and-found-noti",
+          "configurations": {
+            "android": "1:59708802535:android:956d0b78930cb633e5a942",
+            "ios": "1:59708802535:ios:6857e9f5edca30a2e5a942",
+            "macos": "1:59708802535:ios:6857e9f5edca30a2e5a942",
+            "web": "1:59708802535:web:18d7187be371ad48e5a942",
+            "windows": "1:59708802535:web:6095304733be13e4e5a942"
+          }
+        }
+      }
+    }
+  }
+}
