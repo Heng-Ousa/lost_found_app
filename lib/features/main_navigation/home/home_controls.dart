@@ -89,9 +89,9 @@ class HomeLocationHeader extends StatelessWidget {
 }
 
 class HomeSearchField extends StatelessWidget {
-  const HomeSearchField({super.key, this.onTap});
+  const HomeSearchField({super.key, this.onTap, this.onPhotoSearch});
 
-  final VoidCallback? onTap;
+  final VoidCallback? onTap, onPhotoSearch;
 
   @override
   Widget build(BuildContext context) {
@@ -104,6 +104,11 @@ class HomeSearchField extends StatelessWidget {
         onTap: onTap,
         decoration: InputDecoration(
           hintText: LocaleKeys.homeSearchHint.tr,
+          suffixIcon: IconButton(
+            tooltip: 'Search by photo',
+            onPressed: onPhotoSearch,
+            icon: const Icon(Icons.image_search_outlined),
+          ),
           prefixIcon: Icon(
             Icons.search_rounded,
             color: colorScheme.onSurfaceVariant,
