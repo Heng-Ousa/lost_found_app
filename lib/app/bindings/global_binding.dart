@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../../core/network/api_client.dart';
 import '../../core/network/dio_client.dart';
 import '../../core/network/network_info.dart';
+import '../../core/network/push_installation_service.dart';
 import '../../core/storage/secure_storage_service.dart';
 import '../../core/storage/local_storage_service.dart';
 import '../../core/localization/language_controller.dart';
@@ -41,6 +42,10 @@ class GlobalBinding extends Bindings {
     // Network
     Get.put(NetworkInfo(), permanent: true);
     Get.put(DioClient(Get.find()), permanent: true);
+    Get.put(
+      PushInstallationService(Get.find<DioClient>().dio),
+      permanent: true,
+    );
     Get.put(ApiClient(Get.find()), permanent: true);
 
     // Auth (needed globally for session handling)
@@ -57,7 +62,12 @@ class GlobalBinding extends Bindings {
     Get.lazyPut(() => LogoutUseCase(Get.find()), fenix: true);
     Get.lazyPut(() => GetCurrentUserUseCase(Get.find()), fenix: true);
     Get.put(
-      AuthController(Get.find(), Get.find(), Get.find()),
+      AuthController(
+        Get.find(),
+        Get.find(),
+        Get.find(),
+        push: Get.find<PushInstallationService>(),
+      ),
       permanent: true,
     );
   }

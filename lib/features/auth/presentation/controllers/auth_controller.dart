@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:get/get.dart';
 
 import '../../../../app/routes/app_routes.dart';
 import '../../../../core/errors/failure.dart';
+import '../../../../core/network/push_installation_service.dart';
 import '../../../../core/usecases/usecase.dart';
 import '../../domain/entities/user_entity.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -14,14 +17,15 @@ class AuthController extends GetxController {
   final GetCurrentUserUseCase _getCurrentUser;
   final LogoutUseCase _logout;
 
-  AuthController(this._repo, this._getCurrentUser, this._logout);
+  final PushInstallationService? push;
+  AuthController(this._repo, this._getCurrentUser, this._logout, {this.push});
 
   final Rxn<UserEntity> user = Rxn<UserEntity>();
   bool get isLoggedIn => user.value != null;
 
   Future<void> restoreSession() async {
     if (!await _repo.hasToken()) {
-      user.value = null;
+      setUser(null);
       return;
     }
     final cachedUser = await _repo.getCachedUser();
@@ -29,24 +33,28 @@ class AuthController extends GetxController {
     await result.fold<Future<void>>(
       (failure) async {
         if (failure is UnauthorizedFailure || failure.statusCode == 403) {
-          user.value = null;
+          setUser(null);
           await _repo.clearLocalSession();
         } else {
-          user.value = cachedUser;
+          setUser(cachedUser);
         }
       },
       (restoredUser) async {
-        user.value = restoredUser;
+        setUser(restoredUser);
         await _repo.cacheUser(restoredUser);
       },
     );
   }
 
-  void setUser(UserEntity u) => user.value = u;
+  void setUser(UserEntity? u) {
+    user.value = u;
+    unawaited(push?.onSession(u?.id));
+  }
 
   Future<void> logout() async {
+    await push?.beforeLogout();
     await _logout(const NoParams());
-    user.value = null;
+    setUser(null);
     Get.offAllNamed(AppRoutes.login);
   }
 }
