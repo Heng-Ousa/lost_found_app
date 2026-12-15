@@ -8,6 +8,7 @@ class ApiEndpoints {
   static const logout = '/api/auth/logout';
   static const refreshToken = '/api/auth/refresh';
   static const me = '/api/users/me';
+  static const pushInstallations = '$me/push-installations';
   static const forgotPassword = '/api/auth/forgot-password';
 
   // Products
