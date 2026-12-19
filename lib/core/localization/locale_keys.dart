@@ -1,5 +1,10 @@
 class LocaleKeys {
   LocaleKeys._();
+  static const possibleMatches = 'possible_matches';
+  static const matchesEmpty = 'matches_empty';
+  static const matchesHint = 'matches_hint';
+  static const matchedReport = 'matched_report';
+  static const matchesError = 'matches_error';
   static const changePassword = 'change_password';
   static const deleteAccount = 'delete_account';
   static const securityPreview = 'security_preview';

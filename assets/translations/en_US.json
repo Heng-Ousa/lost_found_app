@@ -1,5 +1,10 @@
 
 {
+  "possible_matches": "Possible matches",
+  "matches_empty": "No matches yet. We’ll let you know when a found item looks like one of your lost items.",
+  "matches_hint": "Compare the details before claiming an item. A match does not prove ownership.",
+  "matched_report": "Your lost report: @name",
+  "matches_error": "Couldn’t load matches. Please try again.",
   "change_password": "Change password",
   "delete_account": "Delete account",
   "security_preview": "Preview only. Use a sample password to try this flow.",

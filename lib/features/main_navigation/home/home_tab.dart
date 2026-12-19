@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/localization/locale_keys.dart';
+import '../../ai/matches_screen.dart';
 import 'home_controls.dart';
 import 'home_data.dart';
 import 'home_map_preview.dart';
@@ -66,6 +67,14 @@ class _HomeTabState extends State<HomeTab> {
             onPhotoSearch: widget.onPhotoSearch,
           ),
           const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const MatchesScreen()),
+            ),
+            icon: const Icon(Icons.join_inner_rounded),
+            label: Text(LocaleKeys.possibleMatches.tr),
+          ),
+          const SizedBox(height: 8),
           HomeCategoryFilters(
             selectedCategory: _selectedCategory,
             onCategorySelected: _selectCategory,

@@ -5,6 +5,7 @@ import 'package:get/get.dart' hide Response;
 import 'package:mocktail/mocktail.dart';
 import 'package:l_f_app/core/network/dio_client.dart';
 import 'package:l_f_app/features/ai/assistant_sheet.dart';
+import 'package:l_f_app/features/ai/matches_screen.dart';
 import 'package:l_f_app/features/ai/report_screen.dart';
 import 'package:l_f_app/features/main_navigation/search/search_tab.dart';
 
@@ -21,6 +22,20 @@ void main() {
         onRequest: (options, handler) {
           requests.add(options);
           final Object data = switch (options.path) {
+            '/api/item-matches' => [
+              {
+                'lostName': 'My backpack',
+                'foundName': 'Blue school bag',
+                'foundId': 'bag',
+                'foundAt': null,
+              },
+            ],
+            '/api/items/bag' => {
+              'id': 'bag',
+              'name': 'Blue school bag',
+              'type': 'FOUND',
+              'description': 'Found near the library',
+            },
             '/api/categories' => [
               {'id': 'wallets', 'name': 'Wallets'},
             ],
@@ -62,6 +77,16 @@ void main() {
     Get.put<DioClient>(client);
   });
   tearDown(Get.reset);
+
+  testWidgets('possible matches opens the found report', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: MatchesScreen()));
+    await tester.pumpAndSettle();
+    expect(requests.single.path, '/api/item-matches');
+    await tester.tap(find.text('Blue school bag'));
+    await tester.pumpAndSettle();
+    expect(requests.last.path, '/api/items/bag');
+    expect(find.text('Found near the library'), findsOneWidget);
+  });
 
   testWidgets(
     'typing uses hybrid search and the photo action is inside the field',
