@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:l_f_app/features/item/controllers/home_controller.dart';
 import 'package:l_f_app/features/item_report/bindings/item_report_binding.dart';
 import 'package:l_f_app/features/item_report/views/item_report_page.dart';
 
@@ -129,6 +130,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             binding: ItemReportBinding(),
           );
           if (created == true && context.mounted) {
+            final homeController = Get.find<HomeController>();
+
+            await homeController.fetchItems();
+            if (!context.mounted) return;
+
             ScaffoldMessenger.of(
               context,
             ).showSnackBar(const SnackBar(content: Text('Report submitted.')));

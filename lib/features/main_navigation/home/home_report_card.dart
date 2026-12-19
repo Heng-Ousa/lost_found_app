@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:l_f_app/core/widgets/app_network_image.dart';
+import 'package:l_f_app/features/item/models/item_model.dart';
 
 import '../../../core/localization/locale_keys.dart';
-import 'home_data.dart';
 
 class HomeReportCard extends StatelessWidget {
   const HomeReportCard({super.key, required this.report});
 
-  final HomeReport report;
+  final ItemModel report;
 
   @override
   Widget build(BuildContext context) {
@@ -32,20 +33,12 @@ class HomeReportCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: 56,
-            height: 56,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              report.initials,
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.55),
-                fontWeight: FontWeight.w700,
-              ),
+          Hero(
+            tag: 'item-${report.id}',
+            child: AppNetworkImage(
+              imageUrl: report.thumbnail,
+              width: 56,
+              height: 56,
             ),
           ),
           const SizedBox(width: 10),
@@ -57,7 +50,7 @@ class HomeReportCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        report.titleKey.tr,
+                        report.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleSmall?.copyWith(
@@ -71,7 +64,7 @@ class HomeReportCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  report.placeKey.tr,
+                  report.storageLocation ?? 'Location not specified',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -81,7 +74,11 @@ class HomeReportCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 1),
                 Text(
-                  report.timeKey.tr,
+                  report.dateTime == null
+                      ? 'Time not specified'
+                      : MaterialLocalizations.of(
+                          context,
+                        ).formatMediumDate(report.dateTime!.toLocal()),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                     fontSize: 10,
