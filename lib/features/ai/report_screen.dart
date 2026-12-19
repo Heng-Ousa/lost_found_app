@@ -94,44 +94,6 @@ class _ReportScreenState extends State<ReportScreen> {
     );
   });
 
-  Future<void> _extract() => _run('Reading text', () async {
-    final text = await _api.extract(_photo!);
-    if (!mounted) return;
-    final use = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Text from photo'),
-        content: SingleChildScrollView(
-          child: SelectableText(text.trim().isEmpty ? 'No text found.' : text),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Close'),
-          ),
-          if (text.trim().isNotEmpty)
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Add to description'),
-            ),
-        ],
-      ),
-    );
-    if (use == true && mounted) {
-      final combined = [
-        _description.text.trim(),
-        text.trim(),
-      ].where((s) => s.isNotEmpty).join('\n');
-      if (combined.length > 4000) {
-        setState(
-          () => _error = 'The combined description exceeds 4,000 characters.',
-        );
-        return;
-      }
-      _description.text = combined;
-    }
-  });
-
   Future<void> _checkText() => _run('Checking report', () async {
     final name = _name.text.trim(), description = _description.text.trim();
     if (name.isEmpty || description.isEmpty) {
@@ -260,20 +222,10 @@ class _ReportScreenState extends State<ReportScreen> {
                       ],
                     ),
                     if (_photo != null)
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          TextButton.icon(
-                            onPressed: _suggest,
-                            icon: const Icon(Icons.auto_awesome_outlined),
-                            label: const Text('Photo autofill'),
-                          ),
-                          TextButton.icon(
-                            onPressed: _extract,
-                            icon: const Icon(Icons.text_snippet_outlined),
-                            label: const Text('Extract text'),
-                          ),
-                        ],
+                      TextButton.icon(
+                        onPressed: _suggest,
+                        icon: const Icon(Icons.auto_awesome_outlined),
+                        label: const Text('Photo autofill'),
                       ),
                     const SizedBox(height: 16),
                     TextFormField(

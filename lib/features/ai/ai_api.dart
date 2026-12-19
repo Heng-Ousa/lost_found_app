@@ -58,6 +58,17 @@ class Listing {
       photos = List<String>.from(json['photoUrls'] ?? []);
 }
 
+class ItemMatch {
+  final String lostName, foundName, foundId;
+  final DateTime? foundAt;
+
+  ItemMatch.fromJson(Json json)
+    : lostName = json['lostName'] as String,
+      foundName = json['foundName'] as String,
+      foundId = json['foundId'] as String,
+      foundAt = DateTime.tryParse(json['foundAt'] as String? ?? '')?.toLocal();
+}
+
 class AiApi {
   Dio get _dio => Get.find<DioClient>().dio;
 
@@ -83,6 +94,11 @@ class AiApi {
 
   Future<List<Json>> categories() async =>
       List<Json>.from(await _request('/api/categories'));
+
+  Future<List<ItemMatch>> matches() async {
+    final data = await _request('/api/item-matches') as List;
+    return data.map((row) => ItemMatch.fromJson(row as Json)).toList();
+  }
 
   Future<List<Listing>> search({
     required String query,
@@ -135,14 +151,6 @@ class AiApi {
       }),
     );
     return data['suggestion'] as Json;
-  }
-
-  Future<String> extract(ItemPhoto photo) async {
-    final data = await _request(
-      '/api/ai/ocr/documents',
-      body: FormData.fromMap({'file': photo.part()}),
-    );
-    return data['text'] as String;
   }
 
   Future<Json> moderate(String title, String description) async =>
