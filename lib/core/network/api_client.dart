@@ -6,14 +6,21 @@ import 'dio_client.dart';
 /// Thin wrapper: returns decoded JSON map or throws ApiException.
 class ApiClient {
   final Dio _dio;
+
   ApiClient(DioClient client) : _dio = client.dio;
 
-  Future<Map<String, dynamic>> get(String path,
-          {Map<String, dynamic>? query}) =>
-      _send(() => _dio.get(path, queryParameters: query));
+  Future<Map<String, dynamic>> get(
+    String path, {
+    Map<String, dynamic>? query,
+  }) => _send(() => _dio.get(path, queryParameters: query));
 
-  Future<Map<String, dynamic>> post(String path, {dynamic data}) =>
-      _send(() => _dio.post(path, data: data));
+  Future<Map<String, dynamic>> post(
+    String path, {
+    dynamic data,
+    Options? options,
+  }) {
+    return _send(() => _dio.post(path, data: data, options: options));
+  }
 
   Future<Map<String, dynamic>> put(String path, {dynamic data}) =>
       _send(() => _dio.put(path, data: data));

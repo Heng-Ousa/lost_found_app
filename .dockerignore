@@ -1,0 +1,6 @@
+**
+!requirements.txt
+!app/
+!app/**/*.py
+app/**/try_retriever.py
+app/**/test_*.py

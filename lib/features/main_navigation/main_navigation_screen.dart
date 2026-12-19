@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:l_f_app/features/item_report/bindings/item_report_binding.dart';
+import 'package:l_f_app/features/item_report/views/item_report_page.dart';
 
 import '../../core/localization/language_controller.dart';
 import '../../core/localization/locale_config.dart';
@@ -122,9 +124,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       ),
       bottomNavigationBar: CustomBottomNavigationBar(
         onActionPressed: () async {
-          final created = await Navigator.push<bool>(
-            context,
-            MaterialPageRoute(builder: (_) => const ReportScreen()),
+          final created = await Get.to<bool>(
+            () => const ItemReportPage(),
+            binding: ItemReportBinding(),
           );
           if (created == true && context.mounted) {
             ScaffoldMessenger.of(
