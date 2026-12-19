@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import '../../../core/localization/locale_keys.dart';
 import '../../ai/ai_api.dart';
 import '../../ai/listing_detail.dart';
+import '../../report_ui.dart' show yellow;
 
 class SearchTab extends StatefulWidget {
   final bool active;
@@ -24,11 +25,9 @@ class _SearchTabState extends State<SearchTab> {
   String? _type, _category, _error;
   List<Json> _categories = [];
   List<Listing> _items = [];
-  bool _busy = false,
-      _searched = false,
-      _showCategories = true,
-      _loadingCategories = false;
+  bool _busy = false, _searched = false, _loadingCategories = false;
   String? _categoryError;
+  bool _showCategories = false;
 
   @override
   void initState() {
@@ -142,6 +141,80 @@ class _SearchTabState extends State<SearchTab> {
     return Icons.category_outlined;
   }
 
+  static const _types = {'All': null, 'Lost': 'LOST', 'Found': 'FOUND'};
+
+  Widget _categoryTile(Json category) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final selected = _category == category['id'];
+    final foreground = selected ? Colors.black : colors.onSurface;
+    final radius = BorderRadius.circular(14);
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Material(
+        color: selected ? yellow : colors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(color: selected ? yellow : colors.outlineVariant),
+        ),
+        child: InkWell(
+          borderRadius: radius,
+          onTap: () {
+            setState(
+              () => _category = selected ? null : category['id'] as String,
+            );
+            _search();
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(_icon(category['name']), size: 20, color: foreground),
+                const SizedBox(height: 5),
+                Text(
+                  category['name'],
+                  maxLines: 2,
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: foreground,
+                    fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _categoryGrid() => LayoutBuilder(
+    builder: (context, constraints) {
+      const gap = 10.0;
+      final scale = MediaQuery.textScalerOf(context).scale(12) / 12;
+      final columns = ((constraints.maxWidth + gap) / (70 * scale + gap))
+          .floor()
+          .clamp(1, 4);
+      return GridView.builder(
+        shrinkWrap: true,
+        primary: false,
+        physics: const NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.zero,
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: columns,
+          crossAxisSpacing: gap,
+          mainAxisSpacing: gap,
+          mainAxisExtent: 42 + 34 * scale,
+        ),
+        itemCount: _categories.length,
+        itemBuilder: (_, index) => _categoryTile(_categories[index]),
+      );
+    },
+  );
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -174,6 +247,7 @@ class _SearchTabState extends State<SearchTab> {
               const SizedBox(width: 8),
               IconButton.filled(
                 tooltip: 'Category filters',
+                isSelected: _showCategories,
                 onPressed: () =>
                     setState(() => _showCategories = !_showCategories),
                 icon: const Icon(Icons.filter_list),
@@ -184,11 +258,7 @@ class _SearchTabState extends State<SearchTab> {
           Wrap(
             spacing: 8,
             children: [
-              for (final entry in const {
-                'All': null,
-                'Lost': 'LOST',
-                'Found': 'FOUND',
-              }.entries)
+              for (final entry in _types.entries)
                 ChoiceChip(
                   label: Text(entry.key),
                   selected: _type == entry.value,
@@ -214,59 +284,14 @@ class _SearchTabState extends State<SearchTab> {
           if (_showCategories) ...[
             const SizedBox(height: 16),
             Text('BROWSE CATEGORIES', style: theme.textTheme.titleSmall),
+            if (_loadingCategories) const LinearProgressIndicator(),
             if (_categoryError != null)
               TextButton(
                 onPressed: _loadCategories,
                 child: const Text('Retry categories'),
               ),
             const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final category in _categories)
-                  Semantics(
-                    selected: _category == category['id'],
-                    child: Material(
-                      color: _category == category['id']
-                          ? colors.primary
-                          : colors.surface,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        side: BorderSide(color: colors.outlineVariant),
-                      ),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: () {
-                          setState(
-                            () => _category = _category == category['id']
-                                ? null
-                                : category['id'] as String,
-                          );
-                          _search();
-                        },
-                        child: SizedBox(
-                          width: 76,
-                          height: 60,
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(_icon(category['name']), size: 18),
-                              const SizedBox(height: 3),
-                              Text(
-                                category['name'],
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.labelSmall,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+            if (_categories.isNotEmpty) _categoryGrid(),
           ],
           const SizedBox(height: 20),
           if (_busy)

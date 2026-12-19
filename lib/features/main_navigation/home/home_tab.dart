@@ -8,7 +8,7 @@ import '../../../core/localization/locale_keys.dart';
 import '../../ai/matches_screen.dart';
 import 'home_controls.dart';
 import 'home_data.dart';
-import 'home_map_preview.dart';
+
 import 'home_report_card.dart';
 
 class HomeTab extends StatefulWidget {
@@ -195,14 +195,14 @@ class _HomeTabState extends State<HomeTab> {
 
           return Padding(
             key: ValueKey(item.id),
-            padding: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.only(bottom: 10),
             child: InkWell(
               borderRadius: BorderRadius.circular(16),
               onTap: () {
                 Get.to(() => ItemDetailPage(item: item));
               },
               child: HomeReportCard(report: item),
-            )
+            ),
           );
         },
       );

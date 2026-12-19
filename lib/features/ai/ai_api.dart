@@ -24,6 +24,10 @@ class ItemPhoto {
       imageQuality: 88,
     );
     if (image == null) return null;
+    return fromFile(image);
+  }
+
+  static Future<ItemPhoto> fromFile(XFile image) async {
     if (await image.length() > 5 * 1024 * 1024) {
       throw const ApiException('Choose a photo smaller than 5 MiB.');
     }
@@ -47,10 +51,12 @@ class ItemPhoto {
 }
 
 class Listing {
+  final Json raw;
   final String id, name, type, description, category;
   final List<String> photos;
   Listing.fromJson(Json json)
-    : id = json['id'] as String,
+    : raw = json,
+      id = json['id'] as String,
       name = json['name'] as String,
       type = json['type'] as String,
       description = json['description'] as String? ?? '',
@@ -159,21 +165,6 @@ class AiApi {
             body: {'title': title, 'description': description},
           )
           as Json;
-
-  Future<void> submit(Json report, ItemPhoto? photo) async {
-    await _request(
-      '/api/items',
-      body: photo == null
-          ? report
-          : FormData.fromMap({
-              'item': MultipartFile.fromString(
-                jsonEncode(report),
-                contentType: DioMediaType('application', 'json'),
-              ),
-              'files': photo.part(),
-            }),
-    );
-  }
 }
 
 String aiError(Object error) {

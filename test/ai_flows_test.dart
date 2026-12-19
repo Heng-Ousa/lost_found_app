@@ -1,3 +1,9 @@
+import 'package:l_f_app/features/main_navigation/home/home_report_card.dart';
+import 'package:l_f_app/features/item/models/item_model.dart';
+import 'package:l_f_app/features/saved_item/widgets/bookmark_button.dart';
+import 'dart:typed_data';
+import 'package:image_picker/image_picker.dart';
+import 'package:l_f_app/features/item_report/controllers/item_report_controller.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,8 +12,18 @@ import 'package:mocktail/mocktail.dart';
 import 'package:l_f_app/core/network/dio_client.dart';
 import 'package:l_f_app/features/ai/assistant_sheet.dart';
 import 'package:l_f_app/features/ai/matches_screen.dart';
-import 'package:l_f_app/features/ai/report_screen.dart';
+import 'package:l_f_app/core/network/api_client.dart';
+import 'package:l_f_app/features/item_report/models/create_item_request.dart';
+import 'package:l_f_app/features/item_report/services/item_service.dart';
+
+import 'package:l_f_app/features/item_report/bindings/item_report_binding.dart';
+import 'package:l_f_app/features/item_report/views/item_report_page.dart';
+import 'package:l_f_app/features/saved_item/controllers/saved_item_controller.dart';
+import 'package:l_f_app/features/saved_item/repositories/saved_item_repository.dart';
+
 import 'package:l_f_app/features/main_navigation/search/search_tab.dart';
+
+class MockSaved extends Mock implements SavedItemRepository {}
 
 class MockClient extends Mock implements DioClient {}
 
@@ -34,10 +50,24 @@ void main() {
               'id': 'bag',
               'name': 'Blue school bag',
               'type': 'FOUND',
+              'createdAt': '2026-01-01T00:00:00Z',
+              'status': 'OPEN',
               'description': 'Found near the library',
+            },
+            '/api/items/report' => {'id': 'report'},
+            '/api/ai/suggestions/items' => {
+              'suggestion': {
+                'categoryId': 'wallets',
+                'name': 'Suggested wallet',
+                'brand': 'New brand',
+                'color': 'Black',
+              },
             },
             '/api/categories' => [
               {'id': 'wallets', 'name': 'Wallets'},
+              {'id': 'bags', 'name': 'Bags'},
+              {'id': 'keys', 'name': 'Keys'},
+              {'id': 'phones', 'name': 'Phones'},
             ],
             '/api/items/search/hybrid' => {
               'matches': [
@@ -46,7 +76,9 @@ void main() {
                     'id': 'one',
                     'name': 'Black wallet',
                     'type': 'FOUND',
-                    'category': {'name': 'Wallets'},
+                    'createdAt': '2026-01-01T00:00:00Z',
+                    'status': 'OPEN',
+                    'category': {'id': 'wallets', 'name': 'Wallets'},
                     'photoUrls': [],
                   },
                 },
@@ -75,8 +107,120 @@ void main() {
     final client = MockClient();
     when(() => client.dio).thenReturn(dio);
     Get.put<DioClient>(client);
+    Get.put(ApiClient(client));
+    ItemReportBinding().dependencies();
+    Get.put(SavedItemController(MockSaved()));
   });
   tearDown(Get.reset);
+
+  test(
+    'lost and found create and update payloads exclude the opposite field',
+    () async {
+      for (final type in ['LOST', 'FOUND']) {
+        final request = CreateItemRequest(
+          type: type,
+          name: 'Wallet',
+          categoryId: 'wallets',
+          rewardAmount: 10,
+          storageLocation: 'Office',
+        );
+        final data = request.toJson();
+        expect(data.containsKey('rewardAmount'), type == 'LOST');
+        expect(data.containsKey('storageLocation'), type == 'FOUND');
+        await ItemService(Get.find()).createItem(request, [], id: 'report');
+        expect(requests.last.method, 'PUT');
+        final update = requests.last.data as Map;
+        expect(update.containsKey('type'), false);
+        expect(update.containsKey('rewardAmount'), type == 'LOST');
+        expect(update.containsKey('storageLocation'), type == 'FOUND');
+      }
+    },
+  );
+
+  testWidgets('long names leave the bookmark accessible on small screens', (
+    tester,
+  ) async {
+    final item = ItemModel(
+      id: 'test',
+      name: 'A very long name for a missing leather travel bag',
+      type: 'FOUND',
+      status: 'OPEN',
+      photoUrls: const [],
+      createdAt: DateTime(2026),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(width: 280, child: HomeReportCard(report: item)),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final button = find.byType(BookmarkButton);
+    expect(tester.getSize(button), const Size.square(48));
+    expect(
+      tester.getTopLeft(button).dy,
+      greaterThan(tester.getBottomLeft(find.byType(HomeStatusBadge)).dy),
+    );
+    expect(
+      tester
+          .getRect(find.byType(HomeReportCard))
+          .contains(tester.getCenter(button)),
+      isTrue,
+    );
+  });
+
+  testWidgets('switching report type removes the hidden input', (tester) async {
+    tester.view.physicalSize = const Size(320, 680);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const MaterialApp(home: ItemReportPage()));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Reward'), findsOneWidget);
+    expect(find.textContaining('Storage location'), findsNothing);
+    expect(
+      tester.getCenter(find.byIcon(Icons.check_rounded)).dx,
+      lessThan(160),
+    );
+    await tester.tap(find.text('I found an item'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getCenter(find.byIcon(Icons.check_rounded)).dx,
+      greaterThan(160),
+    );
+    expect(find.textContaining('Storage location'), findsOneWidget);
+    expect(find.textContaining('Reward'), findsNothing);
+    await tester.tap(find.text('I lost an item'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Storage location'), findsNothing);
+    expect(find.textContaining('Reward'), findsOneWidget);
+  });
+
+  testWidgets(
+    'photo suggestions keep manual values and select a known category',
+    (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: ItemReportPage()));
+      await tester.pumpAndSettle();
+      final controller = Get.find<ItemReportController>();
+      controller.nameController.text = 'My wallet';
+      controller.selectedImages.add(
+        XFile.fromData(
+          Uint8List.fromList([255, 216, 255, 217]),
+          name: 'wallet.jpg',
+        ),
+      );
+      await tester.runAsync(() => controller.assist(photo: true));
+      controller.selectedImages.clear();
+      await tester.pumpAndSettle();
+      expect(controller.nameController.text, 'My wallet');
+      expect(controller.colorController.text, 'Black');
+      expect(controller.selectedCategoryId.value, 'wallets');
+      expect(requests.last.path, '/api/ai/suggestions/items');
+    },
+  );
 
   testWidgets('possible matches opens the found report', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: MatchesScreen()));
@@ -86,6 +230,44 @@ void main() {
     await tester.pumpAndSettle();
     expect(requests.last.path, '/api/items/bag');
     expect(find.text('Found near the library'), findsOneWidget);
+  });
+
+  testWidgets('filter button toggles the full-width category grid inline', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: SearchTab())),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    final toggle = find.byTooltip('Category filters');
+    expect(find.text('BROWSE CATEGORIES'), findsNothing);
+    expect(find.byType(GridView), findsNothing);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text('BROWSE CATEGORIES'), findsOneWidget);
+    final tiles = find.descendant(
+      of: find.byType(GridView),
+      matching: find.byType(InkWell),
+    );
+    expect(tester.getTopLeft(tiles.first).dx, 20);
+    expect(tester.getTopRight(tiles.last).dx, 370);
+    await tester.tap(find.text('Keys'));
+    await tester.pumpAndSettle();
+    expect(find.byType(GridView), findsOneWidget);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(find.text('BROWSE CATEGORIES'), findsNothing);
+    expect(find.byType(GridView), findsNothing);
+    await tester.enterText(find.byType(TextField), 'black');
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    expect(requests.last.data['categoryId'], 'keys');
   });
 
   testWidgets(
@@ -109,7 +291,7 @@ void main() {
       expect(requests.last.data['query'], 'wallet');
       await tester.tap(find.text('Black wallet'));
       await tester.pumpAndSettle();
-      expect(find.text('Black wallet'), findsNWidgets(2));
+      expect(find.text('Black wallet'), findsOneWidget);
     },
   );
 
@@ -129,7 +311,7 @@ void main() {
   testWidgets('moderation feedback keeps the editable draft open', (
     tester,
   ) async {
-    await tester.pumpWidget(const MaterialApp(home: ReportScreen()));
+    await tester.pumpWidget(const MaterialApp(home: ItemReportPage()));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Item name'),

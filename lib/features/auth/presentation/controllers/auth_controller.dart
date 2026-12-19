@@ -46,6 +46,11 @@ class AuthController extends GetxController {
     );
   }
 
+  Future<void> saveProfile(UserEntity updated) async {
+    setUser(updated);
+    await _repo.cacheUser(updated);
+  }
+
   void setUser(UserEntity? u) {
     user.value = u;
     unawaited(push?.onSession(u?.id));

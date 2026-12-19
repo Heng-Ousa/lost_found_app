@@ -21,8 +21,6 @@ class HomeController extends GetxController {
   void onInit() {
     super.onInit();
 
-    debugPrint('HomeController initialized');
-
     fetchCategories();
     fetchItems();
   }
@@ -88,8 +86,6 @@ class HomeController extends GetxController {
   static const int pageSize = 10;
 
   Future<void> fetchItems() async {
-    debugPrint('fetchItems called');
-
     if (isLoading.value || isLoadingMore.value) return;
 
     try {
@@ -108,14 +104,6 @@ class HomeController extends GetxController {
 
       _nextCursor = result.nextCursor;
       hasNext.value = result.hasNext;
-
-      debugPrint('Total items: ${items.length}');
-      debugPrint('Has next: ${hasNext.value}');
-      debugPrint('Next cursor: $_nextCursor');
-
-      for (final item in items) {
-        debugPrint('${item.name} - ${item.type}');
-      }
     } on ApiException catch (e) {
       debugPrint('API ERROR: ${e.message}');
       debugPrint('STATUS CODE: ${e.statusCode}');
@@ -160,8 +148,6 @@ class HomeController extends GetxController {
       isLoadingMore.value = true;
       loadMoreError.value = null;
 
-      debugPrint('Loading next page...');
-
       final result = await _itemFeedRepository.getItems(
         size: pageSize,
         cursor: _nextCursor,
@@ -174,10 +160,6 @@ class HomeController extends GetxController {
 
       _nextCursor = result.nextCursor;
       hasNext.value = result.hasNext;
-
-      debugPrint('New items: ${result.content.length}');
-      debugPrint('Total items: ${items.length}');
-      debugPrint('Has next: ${hasNext.value}');
     } on ApiException catch (e) {
       debugPrint('Pagination API error: ${e.message}');
 
