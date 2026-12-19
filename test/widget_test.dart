@@ -1,3 +1,8 @@
+import 'dart:io';
+import 'package:flutter/services.dart';
+import 'package:dio/dio.dart' as dio;
+import 'package:l_f_app/core/network/api_client.dart';
+import 'package:l_f_app/core/network/dio_client.dart';
 import 'package:dartz/dartz.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,10 +32,66 @@ class _MockGetCurrentUserUseCase extends Mock
 
 class _MockLogoutUseCase extends Mock implements LogoutUseCase {}
 
+class _Client extends Mock implements DioClient {}
+
 void main() {
+  setUp(() {
+    final client = _Client();
+    final driver = dio.Dio();
+    driver.interceptors.add(
+      dio.InterceptorsWrapper(
+        onRequest: (options, handler) {
+          final phones = options.queryParameters['categoryId'] == 'phone';
+          final data = switch (options.path) {
+            '/api/categories' => [
+              {'id': 'phone', 'name': 'Phones'},
+            ],
+            '/api/notifications/unread-count' => 0,
+            '/api/users/me' => {'name': 'Avery User'},
+            '/api/items/cursor' => {
+              'content': [
+                for (final name in [if (!phones) 'Wallet', 'Phone'])
+                  {
+                    'id': name,
+                    'name': name,
+                    'type': 'LOST',
+                    'createdAt': '2026-01-01T00:00:00Z',
+                    'status': 'OPEN',
+                  },
+              ],
+              'hasNext': false,
+            },
+            '/api/saved-items/cursor' ||
+            '/api/items/my/cursor' ||
+            '/api/conversations/cursor' => {'content': [], 'hasNext': false},
+            _ => throw StateError(options.path),
+          };
+          handler.resolve(
+            dio.Response(
+              requestOptions: options,
+              statusCode: 200,
+              data: {'data': data},
+            ),
+          );
+        },
+      ),
+    );
+    when(() => client.dio).thenReturn(driver);
+    Get.put<DioClient>(client);
+    Get.put(ApiClient(client));
+  });
   tearDown(Get.reset);
 
   testWidgets('first launch routes splash to onboarding', (tester) async {
+    const asset = 'assets/data/onboarding.json';
+    final bytes = File(asset).readAsBytesSync();
+    tester.binding.defaultBinaryMessenger.setMockMessageHandler(
+      'flutter/assets',
+      (message) async =>
+          String.fromCharCodes(message!.buffer.asUint8List()) == asset
+          ? ByteData.sublistView(bytes)
+          : null,
+    );
     final localStorage = _MockLocalStorageService();
     when(
       () => localStorage.read<bool>(StorageKeys.onboardingDone),
@@ -146,35 +207,19 @@ void main() {
     expect(find.text('profile'), findsOneWidget);
     expect(find.byIcon(Icons.add), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
-    expect(find.text('home_wallet_title'), findsOneWidget);
-    expect(find.text('home_keys_title'), findsOneWidget);
-    expect(find.text('home_phone_title'), findsOneWidget);
-
-    await tester.tap(find.text('home_category_phones'));
+    expect(find.text('Wallet'), findsOneWidget);
+    await tester.tap(find.text('Phones'));
     await tester.pumpAndSettle();
-    expect(find.text('home_phone_title'), findsOneWidget);
-    expect(find.text('home_wallet_title'), findsNothing);
-
+    expect(find.text('Phone'), findsOneWidget);
+    expect(find.text('Wallet'), findsNothing);
     await tester.tap(find.text('home_category_all'));
     await tester.pumpAndSettle();
-
+    expect(find.text('Wallet'), findsOneWidget);
     await tester.tap(find.text('home_view_map'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('home-map-preview')), findsOneWidget);
-    expect(find.text('HOME_NEAR_YOU'), findsOneWidget);
-    expect(find.text('home_lost'), findsOneWidget);
-    expect(find.text('home_found'), findsOneWidget);
-    expect(find.text('home_wallet_title'), findsOneWidget);
-    expect(find.byKey(const ValueKey('home-map-marker-0')), findsOneWidget);
-    expect(find.byKey(const ValueKey('home-map-marker-1')), findsOneWidget);
-
-    await tester.tap(find.byKey(const ValueKey('home-map-marker-1')));
+    expect(find.text('Map is not implemented yet.'), findsOneWidget);
+    await tester.tap(find.text('ok'));
     await tester.pumpAndSettle();
-    expect(find.text('home_keys_title'), findsOneWidget);
-
-    await tester.tap(find.text('home_view_list'));
-    await tester.pumpAndSettle();
-    expect(find.text('home_wallet_title'), findsOneWidget);
 
     await tester.tap(find.text('search').last);
     await tester.pumpAndSettle();
@@ -184,15 +229,18 @@ void main() {
     await tester.tap(find.text('chat').last);
     await tester.pumpAndSettle();
     expect(Get.currentRoute, AppRoutes.home);
-    expect(find.text('chat_empty_title'), findsOneWidget);
+    expect(
+      find.text('Start a conversation from an item report.'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('profile').last);
     await tester.pumpAndSettle();
     expect(Get.currentRoute, AppRoutes.home);
-    expect(find.text('profile_account_title'), findsOneWidget);
-    expect(find.text('Avery User'), findsNWidgets(2));
+    expect(find.text('My reports'), findsOneWidget);
+    expect(find.text('Avery User'), findsOneWidget);
     expect(find.text('avery@example.com'), findsOneWidget);
-    expect(find.byIcon(Icons.logout), findsOneWidget);
+    expect(find.text('logout'), findsOneWidget);
 
     await tester.tap(find.text('settings'));
     await tester.pumpAndSettle();
@@ -210,6 +258,6 @@ void main() {
 
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('profile_account_title'), findsOneWidget);
+    expect(find.text('My reports'), findsOneWidget);
   });
 }
