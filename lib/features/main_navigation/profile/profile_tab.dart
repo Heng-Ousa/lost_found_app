@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:l_f_app/features/saved_item/views/saved_items_page.dart';
 
 import '../../../core/localization/locale_keys.dart';
 import '../../auth/domain/entities/user_entity.dart';
@@ -37,6 +38,17 @@ class ProfileTab extends StatelessWidget {
           style: theme.textTheme.titleLarge,
         ),
         const SizedBox(height: 20),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.bookmark_outline),
+            title: const Text('Saved items'),
+            subtitle: const Text('View your bookmarked reports'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              Get.to(() => const SavedItemsPage());
+            },
+          ),
+        ),
         Card(
           child: ListTile(
             leading: const Icon(Icons.settings_outlined),
