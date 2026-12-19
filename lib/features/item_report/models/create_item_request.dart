@@ -33,8 +33,9 @@ class CreateItemRequest {
       if (brand != null) 'brand': brand,
       if (color != null) 'color': color,
       if (dateTime != null) 'dateTime': dateTime!.toUtc().toIso8601String(),
-      if (rewardAmount != null) 'rewardAmount': rewardAmount,
-      if (storageLocation != null) 'storageLocation': storageLocation,
+      if (type == 'LOST' && rewardAmount != null) 'rewardAmount': rewardAmount,
+      if (type == 'FOUND' && storageLocation != null)
+        'storageLocation': storageLocation,
     };
   }
 }

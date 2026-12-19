@@ -1,3 +1,4 @@
+import 'inbox.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:l_f_app/features/item_report/models/category_model.dart';
@@ -49,41 +50,7 @@ class HomeLocationHeader extends StatelessWidget {
             ],
           ),
         ),
-        if (!compact)
-          Semantics(
-            label: LocaleKeys.notifications.tr,
-            child: Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: colorScheme.surface,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: colorScheme.outlineVariant),
-              ),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Icon(
-                    Icons.notifications_none_rounded,
-                    color: colorScheme.onSurface,
-                    size: 21,
-                  ),
-                  Positioned(
-                    top: 8,
-                    right: 9,
-                    child: Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: colorScheme.primary,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+        if (!compact) const NotificationBell(),
       ],
     );
   }
@@ -177,50 +144,6 @@ class HomeCategoryFilters extends StatelessWidget {
           }),
         ],
       ),
-    );
-  }
-}
-
-class _HomeCategoryChip extends StatelessWidget {
-  const _HomeCategoryChip({
-    required this.label,
-    required this.category,
-    required this.selectedCategory,
-    required this.onSelected,
-  });
-
-  final String label;
-  final HomeCategory category;
-  final HomeCategory selectedCategory;
-  final ValueChanged<HomeCategory> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final selected = selectedCategory == category;
-
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      showCheckmark: false,
-      onSelected: (_) => onSelected(category),
-      labelStyle: theme.textTheme.labelMedium?.copyWith(
-        color: selected
-            ? theme.colorScheme.onPrimary
-            : theme.colorScheme.onSurface,
-        fontWeight: FontWeight.w500,
-      ),
-      selectedColor: theme.colorScheme.primary,
-      backgroundColor: theme.colorScheme.surface,
-      side: BorderSide(
-        color: selected
-            ? theme.colorScheme.primary
-            : theme.colorScheme.outlineVariant,
-      ),
-      shape: const StadiumBorder(),
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      visualDensity: VisualDensity.compact,
-      padding: const EdgeInsets.symmetric(horizontal: 6),
     );
   }
 }

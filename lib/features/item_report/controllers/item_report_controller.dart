@@ -1,4 +1,5 @@
-import 'dart:convert';
+import '../../ai/ai_api.dart';
+import '../../item/models/item_model.dart';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -22,7 +23,71 @@ class ItemReportController extends GetxController {
   final Uuid _uuid = const Uuid();
   String? _clientRequestId;
 
-  ItemReportController(this._categoryRepository, this._itemRepository);
+  ItemReportController(
+    this._categoryRepository,
+    this._itemRepository, {
+    this.item,
+  });
+  final ItemModel? item;
+  final replacePhotos = false.obs;
+  final busyAI = false.obs;
+  final feedback = ''.obs;
+
+  Future<void> assist({required bool photo}) async {
+    if (busyAI.value || isSubmitting.value) return;
+    busyAI.value = true;
+    feedback.value = '';
+    try {
+      final api = AiApi();
+      if (!photo) {
+        final title = nameController.text.trim();
+        if (title.isEmpty) {
+          feedback.value = 'Enter an item name first.';
+          return;
+        }
+        final review = await api.moderate(
+          title,
+          descriptionController.text.trim(),
+        );
+        if (!isClosed) {
+          feedback.value = [
+            review['decision'],
+            review['reason'],
+          ].whereType<String>().join(' - ');
+        }
+        return;
+      }
+      final file = await ItemPhoto.fromFile(selectedImages.first);
+      final suggestion = await api.suggest(file, [
+        for (final c in categories) {'id': c.id, 'name': c.name},
+      ]);
+      if (isClosed) return;
+      final fields = {
+        'name': nameController,
+        'description': descriptionController,
+        'brand': brandController,
+        'color': colorController,
+      };
+      for (final field in fields.entries) {
+        final value = suggestion[field.key];
+        if (value is String && field.value.text.trim().isEmpty) {
+          field.value.text = value.trim();
+        }
+      }
+      final id = suggestion['categoryId'];
+      if (id is String && categories.any((c) => c.id == id)) {
+        selectedCategoryId.value ??= id;
+      }
+      feedback.value = 'Review the suggested details before submitting.';
+    } catch (e) {
+      if (!isClosed) feedback.value = aiError(e);
+    } finally {
+      if (!isClosed) busyAI.value = false;
+    }
+  }
+
+  int get existingCount =>
+      replacePhotos.value ? 0 : item?.photoUrls.length ?? 0;
 
   final formKey = GlobalKey<FormState>();
   final nameController = TextEditingController();
@@ -47,7 +112,14 @@ class ItemReportController extends GetxController {
   }
 
   void changeReportType(ReportType type) {
+    if (item != null) return;
     reportType.value = type;
+    feedback.value = '';
+    if (isLost) {
+      storageLocationController.clear();
+    } else {
+      rewardController.clear();
+    }
   }
 
   // Category
@@ -107,12 +179,10 @@ class ItemReportController extends GetxController {
 
   Future<void> pickImages() async {
     try {
-      final remaining = maxImages - selectedImages.length;
+      final remaining = maxImages - existingCount - selectedImages.length;
 
       if (remaining <= 0) {
-        AppDialog.showError(
-          'You can select up to $maxImages images',
-        );
+        AppDialog.showError('You can select up to $maxImages images');
         return;
       }
 
@@ -159,11 +229,13 @@ class ItemReportController extends GetxController {
       AppDialog.showError('Failed to select images');
     }
   }
+
   void removeImage(int index) {
     selectedImages.removeAt(index);
   }
 
   void resetForm() {
+    _clientRequestId = null;
     reportType.value = ReportType.lost;
     selectedCategoryId.value = null;
     isSubmitting.value = false;
@@ -182,7 +254,11 @@ class ItemReportController extends GetxController {
   bool get isFound => reportType.value == ReportType.found;
 
   Future<void> submitReport() async {
-    if (isSubmitting.value) return;
+    if (isSubmitting.value || busyAI.value) return;
+    if (existingCount + selectedImages.length > maxImages) {
+      AppDialog.showError('Only 10 photos are allowed.');
+      return;
+    }
 
     if (!(formKey.currentState?.validate() ?? false)) {
       return;
@@ -215,17 +291,16 @@ class ItemReportController extends GetxController {
             : null,
       );
 
-      final itemId = await _itemRepository.createItem(
+      await _itemRepository.createItem(
         request,
         selectedImages.toList(),
+        id: item?.id,
+        replace: replacePhotos.value,
       );
 
       if (isClosed) return;
 
-      debugPrint('Created item ID: $itemId');
-
       Get.back(result: true);
-
     } on ApiException catch (e) {
       if (!isClosed) {
         AppDialog.showError(e.message);
@@ -234,9 +309,7 @@ class ItemReportController extends GetxController {
       debugPrint('Submit report error: $e');
 
       if (!isClosed) {
-        AppDialog.showError(
-          'Failed to submit report. Please try again.',
-        );
+        AppDialog.showError('Failed to submit report. Please try again.');
       }
     } finally {
       if (!isClosed) {
@@ -308,6 +381,18 @@ class ItemReportController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    final original = item;
+    if (original != null) {
+      reportType.value = original.isLost ? ReportType.lost : ReportType.found;
+      nameController.text = original.name;
+      brandController.text = original.brand ?? '';
+      colorController.text = original.color ?? '';
+      descriptionController.text = original.description ?? '';
+      selectedCategoryId.value = original.category?.id;
+      selectedDateTime.value = original.dateTime?.toLocal();
+      rewardController.text = original.rewardAmount?.toString() ?? '';
+      storageLocationController.text = original.storageLocation ?? '';
+    }
     loadCategories();
   }
 

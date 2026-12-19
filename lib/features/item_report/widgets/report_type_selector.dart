@@ -16,19 +16,31 @@ class ReportTypeSelector extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: Colors.grey.shade200,
+        color: Theme.of(context).colorScheme.surfaceContainer,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
-          _buildOption(label: 'I lost something', type: ReportType.lost),
-          _buildOption(label: 'I found something', type: ReportType.found)
+          _buildOption(
+            context,
+            label: 'I lost something',
+            type: ReportType.lost,
+          ),
+          _buildOption(
+            context,
+            label: 'I found something',
+            type: ReportType.found,
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildOption({required String label, required ReportType type}) {
+  Widget _buildOption(
+    BuildContext context, {
+    required String label,
+    required ReportType type,
+  }) {
     final isSelected = selectedType == type;
 
     return Expanded(
@@ -40,13 +52,15 @@ class ReportTypeSelector extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 14),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: isSelected ? Colors.blue : Colors.transparent,
+            color: isSelected
+                ? Theme.of(context).colorScheme.surface
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
           ),
           child: Text(
             label,
             style: TextStyle(
-              color: isSelected ? Colors.white : Colors.black,
+              color: Theme.of(context).colorScheme.onSurface,
               fontWeight: FontWeight.w600,
             ),
           ),

@@ -8,7 +8,7 @@ import '../../../core/localization/locale_keys.dart';
 import '../../ai/matches_screen.dart';
 import 'home_controls.dart';
 import 'home_data.dart';
-import 'home_map_preview.dart';
+
 import 'home_report_card.dart';
 
 class HomeTab extends StatefulWidget {
@@ -202,7 +202,7 @@ class _HomeTabState extends State<HomeTab> {
                 Get.to(() => ItemDetailPage(item: item));
               },
               child: HomeReportCard(report: item),
-            )
+            ),
           );
         },
       );

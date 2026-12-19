@@ -61,12 +61,12 @@ class HomeReportCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                     HomeStatusBadge(isFound: report.isFound),
-                    BookmarkButton(itemId: report.id)
+                    BookmarkButton(itemId: report.id),
                   ],
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  report.storageLocation ?? 'Location not specified',
+                  report.categoryName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(

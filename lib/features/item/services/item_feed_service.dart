@@ -10,19 +10,17 @@ class ItemFeedService {
     String? cursor,
     String? categoryId,
     String? type,
-    String? keyword
-  }){
-
+    String? keyword,
+  }) {
     return _apiClient.get(
       '/api/items/cursor',
       query: {
         'size': size,
-        if (cursor != null) 'cursor': cursor,
-        if (categoryId != null) 'categoryId': categoryId,
-        if (type != null) 'type': type,
-        if (keyword != null) 'q': keyword
-      }
+        'cursor': ?cursor,
+        'categoryId': ?categoryId,
+        'type': ?type,
+        'q': ?keyword,
+      },
     );
-
   }
 }

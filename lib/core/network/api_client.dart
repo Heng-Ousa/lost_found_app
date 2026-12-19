@@ -22,8 +22,14 @@ class ApiClient {
     return _send(() => _dio.post(path, data: data, options: options));
   }
 
-  Future<Map<String, dynamic>> put(String path, {dynamic data}) =>
-      _send(() => _dio.put(path, data: data));
+  Future<Map<String, dynamic>> put(
+    String path, {
+    dynamic data,
+    Options? options,
+  }) => _send(() => _dio.put(path, data: data, options: options));
+
+  Future<Map<String, dynamic>> patch(String path, {dynamic data}) =>
+      _send(() => _dio.patch(path, data: data));
 
   Future<Map<String, dynamic>> delete(String path) =>
       _send(() => _dio.delete(path));
@@ -31,6 +37,9 @@ class ApiClient {
   Future<Map<String, dynamic>> _send(Future<Response> Function() call) async {
     try {
       final res = await call();
+      if (res.statusCode == 204 || res.data == null || res.data == "") {
+        return {};
+      }
       return (res.data as Map).cast<String, dynamic>();
     } on DioException catch (e) {
       throw e.error is ApiException
