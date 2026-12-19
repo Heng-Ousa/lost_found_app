@@ -5,6 +5,7 @@ import 'package:l_f_app/features/item/models/item_model.dart';
 import 'package:l_f_app/features/saved_item/widgets/bookmark_button.dart';
 
 import '../../../core/localization/locale_keys.dart';
+import '../../report_ui.dart' show yellow;
 
 class HomeReportCard extends StatelessWidget {
   const HomeReportCard({super.key, required this.report});
@@ -16,78 +17,85 @@ class HomeReportCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
+    final date = (report.dateTime ?? report.createdAt).toLocal();
+    final subtitle = theme.textTheme.bodySmall?.copyWith(
+      color: colorScheme.onSurfaceVariant,
+      fontSize: 12,
+      height: 1.35,
+    );
+
     return Container(
-      padding: const EdgeInsets.all(9),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.8),
+          color: colorScheme.outlineVariant.withValues(alpha: 0.7),
+          strokeAlign: BorderSide.strokeAlignInside,
         ),
         boxShadow: [
           BoxShadow(
-            color: colorScheme.shadow.withValues(alpha: 0.035),
+            color: colorScheme.shadow.withValues(alpha: 0.04),
             blurRadius: 8,
-            offset: const Offset(0, 2),
+            offset: const Offset(0, 3),
           ),
         ],
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Hero(
             tag: 'item-${report.id}',
             child: AppNetworkImage(
               imageUrl: report.thumbnail,
-              width: 56,
-              height: 56,
+              width: 72,
+              height: 72,
+              borderRadius: 13,
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              spacing: 4,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        report.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    HomeStatusBadge(isFound: report.isFound),
-                    BookmarkButton(itemId: report.id),
-                  ],
+                Text(
+                  report.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontSize: 16,
+                    height: 1.22,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-                const SizedBox(height: 3),
                 Text(
                   report.categoryName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                    fontSize: 11,
-                  ),
+                  style: subtitle,
                 ),
-                const SizedBox(height: 1),
                 Text(
-                  report.dateTime == null
-                      ? 'Time not specified'
-                      : MaterialLocalizations.of(
-                          context,
-                        ).formatMediumDate(report.dateTime!.toLocal()),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                    fontSize: 10,
-                  ),
+                  MaterialLocalizations.of(context).formatMediumDate(date),
+                  style: subtitle?.copyWith(fontSize: 11),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
+          ),
+          const SizedBox(width: 8),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4,
+            children: [
+              HomeStatusBadge(isFound: report.isFound),
+              SizedBox.square(
+                dimension: 48,
+                child: BookmarkButton(itemId: report.id),
+              ),
+            ],
           ),
         ],
       ),
@@ -105,17 +113,20 @@ class HomeStatusBadge extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      constraints: const BoxConstraints(minWidth: 45, maxWidth: 72),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: isFound ? theme.colorScheme.primary : const Color(0xFF171717),
+        color: isFound ? yellow : const Color(0xFF171717),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
         (isFound ? LocaleKeys.homeFound : LocaleKeys.homeLost).tr.toUpperCase(),
+        textAlign: TextAlign.center,
         style: theme.textTheme.labelSmall?.copyWith(
-          color: isFound ? theme.colorScheme.onPrimary : Colors.white,
+          color: isFound ? Colors.black : Colors.white,
           fontWeight: FontWeight.w700,
-          fontSize: 8,
+          fontSize: 10,
+          height: 1.3,
           letterSpacing: 0.25,
         ),
       ),

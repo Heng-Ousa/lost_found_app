@@ -195,7 +195,7 @@ class _HomeTabState extends State<HomeTab> {
 
           return Padding(
             key: ValueKey(item.id),
-            padding: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.only(bottom: 10),
             child: InkWell(
               borderRadius: BorderRadius.circular(16),
               onTap: () {

@@ -1,3 +1,6 @@
+import 'package:l_f_app/features/main_navigation/home/home_report_card.dart';
+import 'package:l_f_app/features/item/models/item_model.dart';
+import 'package:l_f_app/features/saved_item/widgets/bookmark_button.dart';
 import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
 import 'package:l_f_app/features/item_report/controllers/item_report_controller.dart';
@@ -131,6 +134,41 @@ void main() {
     },
   );
 
+  testWidgets('long names leave the bookmark accessible on small screens', (
+    tester,
+  ) async {
+    final item = ItemModel(
+      id: 'test',
+      name: 'A very long name for a missing leather travel bag',
+      type: 'FOUND',
+      status: 'OPEN',
+      photoUrls: const [],
+      createdAt: DateTime(2026),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(width: 280, child: HomeReportCard(report: item)),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final button = find.byType(BookmarkButton);
+    expect(tester.getSize(button), const Size.square(48));
+    expect(
+      tester.getTopLeft(button).dy,
+      greaterThan(tester.getBottomLeft(find.byType(HomeStatusBadge)).dy),
+    );
+    expect(
+      tester
+          .getRect(find.byType(HomeReportCard))
+          .contains(tester.getCenter(button)),
+      isTrue,
+    );
+  });
+
   testWidgets('switching report type removes the hidden input', (tester) async {
     tester.view.physicalSize = const Size(320, 680);
     tester.view.devicePixelRatio = 1;
@@ -140,11 +178,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Reward'), findsOneWidget);
     expect(find.textContaining('Storage location'), findsNothing);
-    await tester.tap(find.text('I found something'));
+    expect(
+      tester.getCenter(find.byIcon(Icons.check_rounded)).dx,
+      lessThan(160),
+    );
+    await tester.tap(find.text('I found an item'));
     await tester.pumpAndSettle();
+    expect(
+      tester.getCenter(find.byIcon(Icons.check_rounded)).dx,
+      greaterThan(160),
+    );
     expect(find.textContaining('Storage location'), findsOneWidget);
     expect(find.textContaining('Reward'), findsNothing);
-    await tester.tap(find.text('I lost something'));
+    await tester.tap(find.text('I lost an item'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Storage location'), findsNothing);
     expect(find.textContaining('Reward'), findsOneWidget);
