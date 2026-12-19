@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:l_f_app/features/item_report/models/category_model.dart';
 
 import '../../../core/localization/locale_keys.dart';
 import 'home_data.dart';
@@ -135,14 +136,18 @@ class HomeSearchField extends StatelessWidget {
 }
 
 class HomeCategoryFilters extends StatelessWidget {
+  final List<CategoryModel> categories;
+  final String? selectedCategoryId;
+  final ValueChanged<String?> onCategorySelected;
+  final bool enabled;
+
   const HomeCategoryFilters({
     super.key,
-    required this.selectedCategory,
+    required this.categories,
+    required this.selectedCategoryId,
     required this.onCategorySelected,
+    this.enabled = true,
   });
-
-  final HomeCategory selectedCategory;
-  final ValueChanged<HomeCategory> onCategorySelected;
 
   @override
   Widget build(BuildContext context) {
@@ -150,33 +155,26 @@ class HomeCategoryFilters extends StatelessWidget {
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          _HomeCategoryChip(
-            label: LocaleKeys.homeCategoryAll.tr,
-            category: HomeCategory.all,
-            selectedCategory: selectedCategory,
-            onSelected: onCategorySelected,
+          ChoiceChip(
+            label: Text(LocaleKeys.homeCategoryAll.tr),
+            selected: selectedCategoryId == null,
+            showCheckmark: false,
+            onSelected: enabled ? (_) => onCategorySelected(null) : null,
           ),
-          const SizedBox(width: 8),
-          _HomeCategoryChip(
-            label: LocaleKeys.homeCategoryPhones.tr,
-            category: HomeCategory.phones,
-            selectedCategory: selectedCategory,
-            onSelected: onCategorySelected,
-          ),
-          const SizedBox(width: 8),
-          _HomeCategoryChip(
-            label: LocaleKeys.homeCategoryWallets.tr,
-            category: HomeCategory.wallets,
-            selectedCategory: selectedCategory,
-            onSelected: onCategorySelected,
-          ),
-          const SizedBox(width: 8),
-          _HomeCategoryChip(
-            label: LocaleKeys.homeCategoryKeys.tr,
-            category: HomeCategory.keys,
-            selectedCategory: selectedCategory,
-            onSelected: onCategorySelected,
-          ),
+
+          ...categories.map((category) {
+            return Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: ChoiceChip(
+                label: Text(category.name),
+                selected: selectedCategoryId == category.id,
+                showCheckmark: false,
+                onSelected: enabled
+                    ? (_) => onCategorySelected(category.id)
+                    : null,
+              ),
+            );
+          }),
         ],
       ),
     );
