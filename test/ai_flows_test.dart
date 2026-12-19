@@ -65,6 +65,9 @@ void main() {
             },
             '/api/categories' => [
               {'id': 'wallets', 'name': 'Wallets'},
+              {'id': 'bags', 'name': 'Bags'},
+              {'id': 'keys', 'name': 'Keys'},
+              {'id': 'phones', 'name': 'Phones'},
             ],
             '/api/items/search/hybrid' => {
               'matches': [
@@ -227,6 +230,44 @@ void main() {
     await tester.pumpAndSettle();
     expect(requests.last.path, '/api/items/bag');
     expect(find.text('Found near the library'), findsOneWidget);
+  });
+
+  testWidgets('filter button toggles the full-width category grid inline', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: SearchTab())),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    final toggle = find.byTooltip('Category filters');
+    expect(find.text('BROWSE CATEGORIES'), findsNothing);
+    expect(find.byType(GridView), findsNothing);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text('BROWSE CATEGORIES'), findsOneWidget);
+    final tiles = find.descendant(
+      of: find.byType(GridView),
+      matching: find.byType(InkWell),
+    );
+    expect(tester.getTopLeft(tiles.first).dx, 20);
+    expect(tester.getTopRight(tiles.last).dx, 370);
+    await tester.tap(find.text('Keys'));
+    await tester.pumpAndSettle();
+    expect(find.byType(GridView), findsOneWidget);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(find.text('BROWSE CATEGORIES'), findsNothing);
+    expect(find.byType(GridView), findsNothing);
+    await tester.enterText(find.byType(TextField), 'black');
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    expect(requests.last.data['categoryId'], 'keys');
   });
 
   testWidgets(
