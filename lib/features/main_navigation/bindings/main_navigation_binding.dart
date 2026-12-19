@@ -4,6 +4,9 @@ import 'package:l_f_app/features/item/repositories/item_feed_repository.dart';
 import 'package:l_f_app/features/item/services/item_feed_service.dart';
 import 'package:l_f_app/features/item_report/repositories/category_repository.dart';
 import 'package:l_f_app/features/item_report/services/category_service.dart';
+import 'package:l_f_app/features/saved_item/controllers/saved_item_controller.dart';
+import 'package:l_f_app/features/saved_item/repositories/saved_item_repository.dart';
+import 'package:l_f_app/features/saved_item/services/saved_item_service.dart';
 
 import '../controllers/main_navigation_controller.dart';
 
@@ -33,6 +36,19 @@ class MainNavigationBinding extends Bindings {
         Get.find(),
         Get.find(),
       ),
+    );
+
+
+    Get.lazyPut<SavedItemService>(
+          () => SavedItemService(Get.find()),
+    );
+
+    Get.lazyPut<SavedItemRepository>(
+          () => SavedItemRepository(Get.find()),
+    );
+
+    Get.lazyPut<SavedItemController>(
+          () => SavedItemController(Get.find()),
     );
   }
 }

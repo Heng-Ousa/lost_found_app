@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:l_f_app/core/widgets/app_network_image.dart';
 import 'package:l_f_app/features/item/models/item_model.dart';
+import 'package:l_f_app/features/saved_item/widgets/bookmark_button.dart';
 
 import '../../../core/localization/locale_keys.dart';
 
@@ -60,6 +61,7 @@ class HomeReportCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                     HomeStatusBadge(isFound: report.isFound),
+                    BookmarkButton(itemId: report.id)
                   ],
                 ),
                 const SizedBox(height: 3),
