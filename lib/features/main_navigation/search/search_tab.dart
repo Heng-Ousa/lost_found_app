@@ -11,7 +11,13 @@ import '../../report_ui.dart' show yellow;
 class SearchTab extends StatefulWidget {
   final bool active;
   final int photoRequest;
-  const SearchTab({super.key, this.active = true, this.photoRequest = 0});
+  final Future<ItemPhoto?> Function() pickPhoto;
+  const SearchTab({
+    super.key,
+    this.active = true,
+    this.photoRequest = 0,
+    this.pickPhoto = ItemPhoto.pick,
+  });
   @override
   State<SearchTab> createState() => _SearchTabState();
 }
@@ -22,6 +28,18 @@ class _SearchTabState extends State<SearchTab> {
   Timer? _debounce;
   CancelToken? _request;
   ItemPhoto? _photo;
+  bool _picking = false;
+  bool _showAll = false;
+
+  // Cosine similarity, not a probability. Keep the other candidates available
+  // locally so broadening results never requires a second photo upload.
+  static const _minSimilarity = 0.70;
+  static const _maxCloseMatches = 8;
+
+  List<Listing> get _closeMatches => _items
+      .where((item) => (item.photoScore ?? -2) >= _minSimilarity)
+      .take(_maxCloseMatches)
+      .toList();
   String? _type, _category, _error;
   List<Json> _categories = [];
   List<Listing> _items = [];
@@ -65,17 +83,26 @@ class _SearchTabState extends State<SearchTab> {
   }
 
   Future<void> _pickPhoto() async {
+    if (_picking) return;
+    _picking = true;
+    FocusScope.of(context).unfocus();
     try {
-      final photo = await ItemPhoto.pick();
-      if (!mounted || photo == null) return;
+      final photo = await widget.pickPhoto();
+      if (!mounted || !widget.active || photo == null) return;
       _query.clear();
       setState(() {
         _photo = photo;
-        _type = 'FOUND';
+        _showAll = false;
       });
       await _search();
     } catch (e) {
-      if (mounted) setState(() => _error = aiError(e));
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(aiError(e))));
+      }
+    } finally {
+      _picking = false;
     }
   }
 
@@ -101,6 +128,7 @@ class _SearchTabState extends State<SearchTab> {
     final cancel = _request = CancelToken();
     setState(() {
       _busy = true;
+      _showAll = false;
       _error = null;
       _searched = true;
       _items = [];
@@ -219,6 +247,12 @@ class _SearchTabState extends State<SearchTab> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final photo = _photo;
+    final closeMatches = photo == null ? _items : _closeMatches;
+    final results = _showAll ? _items : closeMatches;
+    final categoryName =
+        _categories.firstWhereOrNull((c) => c['id'] == _category)?['name']
+            as String?;
     return SafeArea(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 88),
@@ -255,28 +289,70 @@ class _SearchTabState extends State<SearchTab> {
             ],
           ),
           const SizedBox(height: 12),
+          if (photo != null)
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.memory(
+                      photo.bytes,
+                      width: 64,
+                      height: 64,
+                      cacheWidth: 180,
+                      fit: BoxFit.cover,
+                      semanticLabel: 'Search photo',
+                      errorBuilder: (_, _, _) =>
+                          const Icon(Icons.image_outlined),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Photo search', style: theme.textTheme.titleSmall),
+                        Text(
+                          'Open found reports only',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Remove search photo',
+                    onPressed: () => _changed(''),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+            ),
           Wrap(
             spacing: 8,
             children: [
-              for (final entry in _types.entries)
-                ChoiceChip(
-                  label: Text(entry.key),
-                  selected: _type == entry.value,
-                  showCheckmark: false,
-                  onSelected: _photo != null && entry.value != 'FOUND'
-                      ? null
-                      : (_) {
-                          setState(() => _type = entry.value);
-                          _search();
-                        },
-                ),
-              if (_photo != null)
+              if (photo == null)
+                for (final entry in _types.entries)
+                  ChoiceChip(
+                    label: Text(entry.key),
+                    selected: _type == entry.value,
+                    showCheckmark: false,
+                    onSelected: (_) {
+                      setState(() => _type = entry.value);
+                      _search();
+                    },
+                  ),
+              if (categoryName != null && !_showCategories)
                 InputChip(
-                  label: const Text('Photo'),
-                  avatar: const Icon(Icons.image_outlined),
+                  label: Text(categoryName),
+                  deleteButtonTooltipMessage: 'Clear category',
                   onDeleted: () {
-                    _type = null;
-                    _changed('');
+                    setState(() => _category = null);
+                    _search();
                   },
                 ),
             ],
@@ -306,15 +382,37 @@ class _SearchTabState extends State<SearchTab> {
             )
           else ...[
             Text(
-              'RESULTS (${_items.length})',
+              photo == null
+                  ? 'RESULTS (${results.length})'
+                  : _showAll
+                  ? 'ALL CANDIDATES (${results.length})'
+                  : 'CLOSE MATCHES (${results.length})',
               style: theme.textTheme.titleSmall,
             ),
-            if (_items.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 20),
-                child: Text('No matching reports.'),
+            if (results.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Text(
+                  photo == null
+                      ? 'No matching reports.'
+                      : _category != null
+                      ? 'No close matches in this category. Try clearing the category.'
+                      : 'No close matches. Try a clear photo cropped around the item.',
+                ),
               ),
-            for (final item in _items)
+            if (photo != null && closeMatches.length < _items.length)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: () => setState(() => _showAll = !_showAll),
+                  child: Text(
+                    _showAll
+                        ? 'Show close matches'
+                        : 'Show all candidates (${_items.length})',
+                  ),
+                ),
+              ),
+            for (final item in results)
               Card(
                 margin: const EdgeInsets.only(top: 8),
                 elevation: 0,
@@ -347,7 +445,13 @@ class _SearchTabState extends State<SearchTab> {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  subtitle: Text(item.category),
+                  subtitle: Text(
+                    [
+                      if (item.category.isNotEmpty) item.category,
+                      if (item.photoScore != null)
+                        'Similarity ${item.photoScore!.toStringAsFixed(2)}',
+                    ].join(' · '),
+                  ),
                   trailing: Text(item.type, style: theme.textTheme.labelSmall),
                 ),
               ),

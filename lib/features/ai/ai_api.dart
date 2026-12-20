@@ -54,7 +54,8 @@ class Listing {
   final Json raw;
   final String id, name, type, description, category;
   final List<String> photos;
-  Listing.fromJson(Json json)
+  final double? photoScore;
+  Listing.fromJson(Json json, {this.photoScore})
     : raw = json,
       id = json['id'] as String,
       name = json['name'] as String,
@@ -125,9 +126,16 @@ class AiApi {
             body: FormData.fromMap({...args, 'file': photo.part()}),
             cancel: cancel,
           );
-    return (data['matches'] as List)
-        .map((row) => Listing.fromJson(row['item'] as Json))
-        .toList();
+    final results = (data['matches'] as List).map((row) {
+      final score = photo == null ? null : (row['score'] as num?)?.toDouble();
+      return Listing.fromJson(row['item'] as Json, photoScore: score);
+    }).toList();
+    if (photo != null) {
+      results.sort(
+        (a, b) => (b.photoScore ?? -2).compareTo(a.photoScore ?? -2),
+      );
+    }
+    return results;
   }
 
   Future<Listing> listing(String id) async =>
