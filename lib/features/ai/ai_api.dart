@@ -138,6 +138,38 @@ class AiApi {
     return results;
   }
 
+  // These are ordinary listings, never scored photo matches.
+  Future<List<Listing>> otherFoundItems(
+    String categoryId,
+    List<Listing> ranked,
+    CancelToken cancel,
+  ) async {
+    final response = await _dio.get<Json>(
+      '/api/items/cursor',
+      queryParameters: {
+        'type': 'FOUND',
+        'status': 'OPEN',
+        'categoryId': categoryId,
+        'size': 20,
+      },
+      cancelToken: cancel,
+    );
+    final seen = ranked.map((item) => item.id).toSet();
+    final rows = response.data?['data']?['content'] as List;
+    return rows
+        .cast<Json>()
+        .where(
+          (row) =>
+              row['type'] == 'FOUND' &&
+              row['status'] == 'OPEN' &&
+              row['category']?['id'] == categoryId,
+        )
+        .map(Listing.fromJson)
+        .where((item) => seen.add(item.id))
+        .take(6)
+        .toList();
+  }
+
   Future<Listing> listing(String id) async =>
       Listing.fromJson(await _request('/api/items/$id') as Json);
 

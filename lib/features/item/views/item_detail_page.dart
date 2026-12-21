@@ -109,6 +109,17 @@ class _Details extends State<ItemDetailPage> {
   Future<void> manage(String action) => run(() async {
     final path = '/api/items/${item.id}';
     switch (action) {
+      case 'Rebuild photo index':
+        final response = await api.post('$path/image-embeddings');
+        if (!mounted) return;
+        final count = response['data'] as int;
+        notice(
+          context,
+          count > 0
+              ? 'Photo search updated for $count photo(s).'
+              : 'No photos were indexed. Check your uploaded photos.',
+        );
+        return;
       case 'Edit':
         if (item.isFound) {
           await reload();
@@ -199,7 +210,13 @@ class _Details extends State<ItemDetailPage> {
             itemBuilder: (_) => [
               for (final label
                   in mine
-                      ? ['Edit', open ? 'Close' : 'Reopen', 'Delete']
+                      ? [
+                          'Edit',
+                          if (item.isFound && open && item.hasPhotos)
+                            'Rebuild photo index',
+                          open ? 'Close' : 'Reopen',
+                          'Delete',
+                        ]
                       : ['Report'])
                 PopupMenuItem(value: label, child: Text(label)),
             ],

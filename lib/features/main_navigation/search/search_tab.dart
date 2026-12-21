@@ -29,17 +29,7 @@ class _SearchTabState extends State<SearchTab> {
   CancelToken? _request;
   ItemPhoto? _photo;
   bool _picking = false;
-  bool _showAll = false;
-
-  // Cosine similarity, not a probability. Keep the other candidates available
-  // locally so broadening results never requires a second photo upload.
-  static const _minSimilarity = 0.70;
-  static const _maxCloseMatches = 8;
-
-  List<Listing> get _closeMatches => _items
-      .where((item) => (item.photoScore ?? -2) >= _minSimilarity)
-      .take(_maxCloseMatches)
-      .toList();
+  List<Listing> _related = [];
   String? _type, _category, _error;
   List<Json> _categories = [];
   List<Listing> _items = [];
@@ -92,7 +82,6 @@ class _SearchTabState extends State<SearchTab> {
       _query.clear();
       setState(() {
         _photo = photo;
-        _showAll = false;
       });
       await _search();
     } catch (e) {
@@ -112,6 +101,7 @@ class _SearchTabState extends State<SearchTab> {
     setState(() {
       _photo = null;
       _items = [];
+      _related = [];
       _error = null;
       _busy = false;
       _searched = false;
@@ -128,10 +118,11 @@ class _SearchTabState extends State<SearchTab> {
     final cancel = _request = CancelToken();
     setState(() {
       _busy = true;
-      _showAll = false;
+
       _error = null;
       _searched = true;
       _items = [];
+      _related = [];
     });
     try {
       final items = await _api.search(
@@ -141,7 +132,29 @@ class _SearchTabState extends State<SearchTab> {
         type: _type,
         cancel: cancel,
       );
-      if (mounted && !cancel.isCancelled) setState(() => _items = items);
+      if (!mounted || cancel.isCancelled) return;
+      setState(() {
+        _items = items;
+        _busy = false;
+      });
+      if (_photo != null && items.length < 5) {
+        final categoryId =
+            _category ?? (items.firstOrNull?.raw['category']?['id'] as String?);
+        if (categoryId != null) {
+          try {
+            final related = await _api.otherFoundItems(
+              categoryId,
+              items,
+              cancel,
+            );
+            if (mounted && !cancel.isCancelled) {
+              setState(() => _related = related);
+            }
+          } on Exception {
+            // Supplemental listings must never replace a successful search with an error.
+          }
+        }
+      }
     } catch (e) {
       if (mounted && !cancel.isCancelled) setState(() => _error = aiError(e));
     } finally {
@@ -248,8 +261,6 @@ class _SearchTabState extends State<SearchTab> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final photo = _photo;
-    final closeMatches = photo == null ? _items : _closeMatches;
-    final results = _showAll ? _items : closeMatches;
     final categoryName =
         _categories.firstWhereOrNull((c) => c['id'] == _category)?['name']
             as String?;
@@ -383,81 +394,75 @@ class _SearchTabState extends State<SearchTab> {
           else ...[
             Text(
               photo == null
-                  ? 'RESULTS (${results.length})'
-                  : _showAll
-                  ? 'ALL CANDIDATES (${results.length})'
-                  : 'CLOSE MATCHES (${results.length})',
+                  ? 'RESULTS (${_items.length})'
+                  : 'PHOTO RESULTS (${_items.length})',
               style: theme.textTheme.titleSmall,
             ),
-            if (results.isEmpty)
+            if (_items.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 child: Text(
                   photo == null
                       ? 'No matching reports.'
                       : _category != null
-                      ? 'No close matches in this category. Try clearing the category.'
-                      : 'No close matches. Try a clear photo cropped around the item.',
+                      ? 'No indexed photos match this category. Try clearing the category.'
+                      : 'No indexed photos found. Try a text search.',
                 ),
               ),
-            if (photo != null && closeMatches.length < _items.length)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: () => setState(() => _showAll = !_showAll),
-                  child: Text(
-                    _showAll
-                        ? 'Show close matches'
-                        : 'Show all candidates (${_items.length})',
-                  ),
-                ),
+            for (final item in _items) _resultCard(item, colors, theme),
+            if (_related.isNotEmpty) ...[
+              const SizedBox(height: 22),
+              Text(
+                'OTHER FOUND ITEMS IN THIS CATEGORY',
+                style: theme.textTheme.titleSmall,
               ),
-            for (final item in results)
-              Card(
-                margin: const EdgeInsets.only(top: 8),
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  side: BorderSide(color: colors.outlineVariant),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: ListTile(
-                  onTap: () => showListing(context, item),
-                  leading: ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: SizedBox.square(
-                      dimension: 52,
-                      child: item.photos.isEmpty
-                          ? ColoredBox(
-                              color: colors.surfaceContainerHighest,
-                              child: const Icon(Icons.inventory_2_outlined),
-                            )
-                          : CachedNetworkImage(
-                              imageUrl: item.photos.first,
-                              memCacheWidth: 156,
-                              fit: BoxFit.cover,
-                              errorWidget: (_, _, _) =>
-                                  const Icon(Icons.image_outlined),
-                            ),
-                    ),
-                  ),
-                  title: Text(
-                    item.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  subtitle: Text(
-                    [
-                      if (item.category.isNotEmpty) item.category,
-                      if (item.photoScore != null)
-                        'Similarity ${item.photoScore!.toStringAsFixed(2)}',
-                    ].join(' · '),
-                  ),
-                  trailing: Text(item.type, style: theme.textTheme.labelSmall),
-                ),
+              Text(
+                'Listed by category only. These photos were not ranked.',
+                style: theme.textTheme.bodySmall,
               ),
+              for (final item in _related) _resultCard(item, colors, theme),
+            ],
           ],
         ],
       ),
     );
   }
+
+  Widget _resultCard(Listing item, ColorScheme colors, ThemeData theme) => Card(
+    margin: const EdgeInsets.only(top: 8),
+    elevation: 0,
+    shape: RoundedRectangleBorder(
+      side: BorderSide(color: colors.outlineVariant),
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: ListTile(
+      onTap: () => showListing(context, item),
+      leading: ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: SizedBox.square(
+          dimension: 52,
+          child: item.photos.isEmpty
+              ? ColoredBox(
+                  color: colors.surfaceContainerHighest,
+                  child: const Icon(Icons.inventory_2_outlined),
+                )
+              : CachedNetworkImage(
+                  imageUrl: item.photos.first,
+                  memCacheWidth: 156,
+                  fit: BoxFit.cover,
+                  errorWidget: (_, _, _) => const Icon(Icons.image_outlined),
+                ),
+        ),
+      ),
+      title: Text(item.name, maxLines: 2, overflow: TextOverflow.ellipsis),
+      subtitle: Text(
+        [
+          if (item.category.isNotEmpty) item.category,
+          if (item.photoScore != null)
+            'Similarity ${item.photoScore!.toStringAsFixed(2)}',
+        ].join(' · '),
+      ),
+      trailing: Text(item.type, style: theme.textTheme.labelSmall),
+    ),
+  );
 }

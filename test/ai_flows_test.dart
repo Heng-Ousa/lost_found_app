@@ -71,6 +71,18 @@ void main() {
               {'id': 'keys', 'name': 'Keys'},
               {'id': 'phones', 'name': 'Phones'},
             ],
+            '/api/items/cursor' => {
+              'content': [
+                for (final id in ['0.42', 'Nike Backpack', 'Nike Backpack'])
+                  {
+                    'id': id,
+                    'name': id,
+                    'status': 'OPEN',
+                    'type': 'FOUND',
+                    'category': {'id': 'keys', 'name': 'Keys'},
+                  },
+              ],
+            },
             '/api/items/search/photo' => {
               'matches': [
                 for (final score in [0.42, 0.94, 0.74])
@@ -299,7 +311,7 @@ void main() {
   );
 
   testWidgets(
-    'photo search ranks candidates and expands locally, then restores text filters',
+    'photo search keeps all ranked candidates and restores text filters',
     (tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -314,15 +326,16 @@ void main() {
       final form = requests.last.data as FormData;
       expect(form.files.single.key, 'file');
       expect(form.files.single.value.contentType.toString(), 'image/png');
-      expect(find.text('Item 0.42'), findsNothing);
-      expect(find.text('CLOSE MATCHES (2)'), findsOneWidget);
+      expect(find.text('Item 0.42'), findsOneWidget);
+      expect(find.text('PHOTO RESULTS (3)'), findsOneWidget);
       expect(
         tester.getTopLeft(find.text('Item 0.94')).dy,
         lessThan(tester.getTopLeft(find.text('Item 0.74')).dy),
       );
-      await tester.tap(find.text('Show all candidates (3)'));
-      await tester.pumpAndSettle();
-      expect(find.text('Item 0.42'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Item 0.74')).dy,
+        lessThan(tester.getTopLeft(find.text('Item 0.42')).dy),
+      );
       expect(requests.where((r) => r.path.endsWith('/photo')), hasLength(1));
       await tester.enterText(find.byType(TextField), 'wallet');
       await tester.pump(const Duration(milliseconds: 600));
@@ -334,7 +347,7 @@ void main() {
   );
 
   testWidgets(
-    'photo search shows weak-match fallback and allows clearing a hidden category',
+    'one photo result keeps unscored category suggestions separate and deduplicated',
     (tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -349,11 +362,17 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Search by photo'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('No close matches'), findsOneWidget);
-      expect(find.text('Show all candidates (1)'), findsOneWidget);
+      expect(find.text('PHOTO RESULTS (1)'), findsOneWidget);
+      expect(find.text('Item 0.42'), findsOneWidget);
+      expect(find.text('Nike Backpack'), findsOneWidget);
+      expect(find.text('OTHER FOUND ITEMS IN THIS CATEGORY'), findsOneWidget);
+      expect(requests.last.queryParameters['type'], 'FOUND');
+      expect(requests.last.queryParameters['status'], 'OPEN');
+      expect(requests.last.queryParameters['categoryId'], 'keys');
       await tester.tap(find.byTooltip('Clear category'));
       await tester.pumpAndSettle();
-      expect(find.text('CLOSE MATCHES (2)'), findsOneWidget);
+      expect(find.text('PHOTO RESULTS (3)'), findsOneWidget);
+      expect(find.text('Nike Backpack'), findsNothing);
       await tester.tap(find.byTooltip('Remove search photo'));
       await tester.pumpAndSettle();
       expect(find.text('Photo search'), findsNothing);
