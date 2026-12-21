@@ -11,7 +11,13 @@ import '../../report_ui.dart' show yellow;
 class SearchTab extends StatefulWidget {
   final bool active;
   final int photoRequest;
-  const SearchTab({super.key, this.active = true, this.photoRequest = 0});
+  final Future<ItemPhoto?> Function() pickPhoto;
+  const SearchTab({
+    super.key,
+    this.active = true,
+    this.photoRequest = 0,
+    this.pickPhoto = ItemPhoto.pick,
+  });
   @override
   State<SearchTab> createState() => _SearchTabState();
 }
@@ -22,6 +28,8 @@ class _SearchTabState extends State<SearchTab> {
   Timer? _debounce;
   CancelToken? _request;
   ItemPhoto? _photo;
+  bool _picking = false;
+  List<Listing> _related = [];
   String? _type, _category, _error;
   List<Json> _categories = [];
   List<Listing> _items = [];
@@ -65,17 +73,25 @@ class _SearchTabState extends State<SearchTab> {
   }
 
   Future<void> _pickPhoto() async {
+    if (_picking) return;
+    _picking = true;
+    FocusScope.of(context).unfocus();
     try {
-      final photo = await ItemPhoto.pick();
-      if (!mounted || photo == null) return;
+      final photo = await widget.pickPhoto();
+      if (!mounted || !widget.active || photo == null) return;
       _query.clear();
       setState(() {
         _photo = photo;
-        _type = 'FOUND';
       });
       await _search();
     } catch (e) {
-      if (mounted) setState(() => _error = aiError(e));
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(aiError(e))));
+      }
+    } finally {
+      _picking = false;
     }
   }
 
@@ -85,6 +101,7 @@ class _SearchTabState extends State<SearchTab> {
     setState(() {
       _photo = null;
       _items = [];
+      _related = [];
       _error = null;
       _busy = false;
       _searched = false;
@@ -101,9 +118,11 @@ class _SearchTabState extends State<SearchTab> {
     final cancel = _request = CancelToken();
     setState(() {
       _busy = true;
+
       _error = null;
       _searched = true;
       _items = [];
+      _related = [];
     });
     try {
       final items = await _api.search(
@@ -113,7 +132,29 @@ class _SearchTabState extends State<SearchTab> {
         type: _type,
         cancel: cancel,
       );
-      if (mounted && !cancel.isCancelled) setState(() => _items = items);
+      if (!mounted || cancel.isCancelled) return;
+      setState(() {
+        _items = items;
+        _busy = false;
+      });
+      if (_photo != null && items.length < 5) {
+        final categoryId =
+            _category ?? (items.firstOrNull?.raw['category']?['id'] as String?);
+        if (categoryId != null) {
+          try {
+            final related = await _api.otherFoundItems(
+              categoryId,
+              items,
+              cancel,
+            );
+            if (mounted && !cancel.isCancelled) {
+              setState(() => _related = related);
+            }
+          } on Exception {
+            // Supplemental listings must never replace a successful search with an error.
+          }
+        }
+      }
     } catch (e) {
       if (mounted && !cancel.isCancelled) setState(() => _error = aiError(e));
     } finally {
@@ -219,6 +260,10 @@ class _SearchTabState extends State<SearchTab> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final photo = _photo;
+    final categoryName =
+        _categories.firstWhereOrNull((c) => c['id'] == _category)?['name']
+            as String?;
     return SafeArea(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 88),
@@ -255,28 +300,70 @@ class _SearchTabState extends State<SearchTab> {
             ],
           ),
           const SizedBox(height: 12),
+          if (photo != null)
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.memory(
+                      photo.bytes,
+                      width: 64,
+                      height: 64,
+                      cacheWidth: 180,
+                      fit: BoxFit.cover,
+                      semanticLabel: 'Search photo',
+                      errorBuilder: (_, _, _) =>
+                          const Icon(Icons.image_outlined),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Photo search', style: theme.textTheme.titleSmall),
+                        Text(
+                          'Open found reports only',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Remove search photo',
+                    onPressed: () => _changed(''),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+            ),
           Wrap(
             spacing: 8,
             children: [
-              for (final entry in _types.entries)
-                ChoiceChip(
-                  label: Text(entry.key),
-                  selected: _type == entry.value,
-                  showCheckmark: false,
-                  onSelected: _photo != null && entry.value != 'FOUND'
-                      ? null
-                      : (_) {
-                          setState(() => _type = entry.value);
-                          _search();
-                        },
-                ),
-              if (_photo != null)
+              if (photo == null)
+                for (final entry in _types.entries)
+                  ChoiceChip(
+                    label: Text(entry.key),
+                    selected: _type == entry.value,
+                    showCheckmark: false,
+                    onSelected: (_) {
+                      setState(() => _type = entry.value);
+                      _search();
+                    },
+                  ),
+              if (categoryName != null && !_showCategories)
                 InputChip(
-                  label: const Text('Photo'),
-                  avatar: const Icon(Icons.image_outlined),
+                  label: Text(categoryName),
+                  deleteButtonTooltipMessage: 'Clear category',
                   onDeleted: () {
-                    _type = null;
-                    _changed('');
+                    setState(() => _category = null);
+                    _search();
                   },
                 ),
             ],
@@ -306,54 +393,76 @@ class _SearchTabState extends State<SearchTab> {
             )
           else ...[
             Text(
-              'RESULTS (${_items.length})',
+              photo == null
+                  ? 'RESULTS (${_items.length})'
+                  : 'PHOTO RESULTS (${_items.length})',
               style: theme.textTheme.titleSmall,
             ),
             if (_items.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 20),
-                child: Text('No matching reports.'),
-              ),
-            for (final item in _items)
-              Card(
-                margin: const EdgeInsets.only(top: 8),
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  side: BorderSide(color: colors.outlineVariant),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: ListTile(
-                  onTap: () => showListing(context, item),
-                  leading: ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: SizedBox.square(
-                      dimension: 52,
-                      child: item.photos.isEmpty
-                          ? ColoredBox(
-                              color: colors.surfaceContainerHighest,
-                              child: const Icon(Icons.inventory_2_outlined),
-                            )
-                          : CachedNetworkImage(
-                              imageUrl: item.photos.first,
-                              memCacheWidth: 156,
-                              fit: BoxFit.cover,
-                              errorWidget: (_, _, _) =>
-                                  const Icon(Icons.image_outlined),
-                            ),
-                    ),
-                  ),
-                  title: Text(
-                    item.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  subtitle: Text(item.category),
-                  trailing: Text(item.type, style: theme.textTheme.labelSmall),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Text(
+                  photo == null
+                      ? 'No matching reports.'
+                      : _category != null
+                      ? 'No indexed photos match this category. Try clearing the category.'
+                      : 'No indexed photos found. Try a text search.',
                 ),
               ),
+            for (final item in _items) _resultCard(item, colors, theme),
+            if (_related.isNotEmpty) ...[
+              const SizedBox(height: 22),
+              Text(
+                'OTHER FOUND ITEMS IN THIS CATEGORY',
+                style: theme.textTheme.titleSmall,
+              ),
+              Text(
+                'Listed by category only. These photos were not ranked.',
+                style: theme.textTheme.bodySmall,
+              ),
+              for (final item in _related) _resultCard(item, colors, theme),
+            ],
           ],
         ],
       ),
     );
   }
+
+  Widget _resultCard(Listing item, ColorScheme colors, ThemeData theme) => Card(
+    margin: const EdgeInsets.only(top: 8),
+    elevation: 0,
+    shape: RoundedRectangleBorder(
+      side: BorderSide(color: colors.outlineVariant),
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: ListTile(
+      onTap: () => showListing(context, item),
+      leading: ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: SizedBox.square(
+          dimension: 52,
+          child: item.photos.isEmpty
+              ? ColoredBox(
+                  color: colors.surfaceContainerHighest,
+                  child: const Icon(Icons.inventory_2_outlined),
+                )
+              : CachedNetworkImage(
+                  imageUrl: item.photos.first,
+                  memCacheWidth: 156,
+                  fit: BoxFit.cover,
+                  errorWidget: (_, _, _) => const Icon(Icons.image_outlined),
+                ),
+        ),
+      ),
+      title: Text(item.name, maxLines: 2, overflow: TextOverflow.ellipsis),
+      subtitle: Text(
+        [
+          if (item.category.isNotEmpty) item.category,
+          if (item.photoScore != null)
+            'Similarity ${item.photoScore!.toStringAsFixed(2)}',
+        ].join(' · '),
+      ),
+      trailing: Text(item.type, style: theme.textTheme.labelSmall),
+    ),
+  );
 }

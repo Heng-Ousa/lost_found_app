@@ -54,7 +54,8 @@ class Listing {
   final Json raw;
   final String id, name, type, description, category;
   final List<String> photos;
-  Listing.fromJson(Json json)
+  final double? photoScore;
+  Listing.fromJson(Json json, {this.photoScore})
     : raw = json,
       id = json['id'] as String,
       name = json['name'] as String,
@@ -125,8 +126,47 @@ class AiApi {
             body: FormData.fromMap({...args, 'file': photo.part()}),
             cancel: cancel,
           );
-    return (data['matches'] as List)
-        .map((row) => Listing.fromJson(row['item'] as Json))
+    final results = (data['matches'] as List).map((row) {
+      final score = photo == null ? null : (row['score'] as num?)?.toDouble();
+      return Listing.fromJson(row['item'] as Json, photoScore: score);
+    }).toList();
+    if (photo != null) {
+      results.sort(
+        (a, b) => (b.photoScore ?? -2).compareTo(a.photoScore ?? -2),
+      );
+    }
+    return results;
+  }
+
+  // These are ordinary listings, never scored photo matches.
+  Future<List<Listing>> otherFoundItems(
+    String categoryId,
+    List<Listing> ranked,
+    CancelToken cancel,
+  ) async {
+    final response = await _dio.get<Json>(
+      '/api/items/cursor',
+      queryParameters: {
+        'type': 'FOUND',
+        'status': 'OPEN',
+        'categoryId': categoryId,
+        'size': 20,
+      },
+      cancelToken: cancel,
+    );
+    final seen = ranked.map((item) => item.id).toSet();
+    final rows = response.data?['data']?['content'] as List;
+    return rows
+        .cast<Json>()
+        .where(
+          (row) =>
+              row['type'] == 'FOUND' &&
+              row['status'] == 'OPEN' &&
+              row['category']?['id'] == categoryId,
+        )
+        .map(Listing.fromJson)
+        .where((item) => seen.add(item.id))
+        .take(6)
         .toList();
   }
 

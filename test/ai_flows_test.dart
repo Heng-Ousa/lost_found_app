@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'package:l_f_app/features/ai/ai_api.dart';
 import 'package:l_f_app/features/main_navigation/home/home_report_card.dart';
 import 'package:l_f_app/features/item/models/item_model.dart';
 import 'package:l_f_app/features/saved_item/widgets/bookmark_button.dart';
@@ -7,7 +9,7 @@ import 'package:l_f_app/features/item_report/controllers/item_report_controller.
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart' hide Response;
+import 'package:get/get.dart' hide FormData, Response;
 import 'package:mocktail/mocktail.dart';
 import 'package:l_f_app/core/network/dio_client.dart';
 import 'package:l_f_app/features/ai/assistant_sheet.dart';
@@ -69,6 +71,36 @@ void main() {
               {'id': 'keys', 'name': 'Keys'},
               {'id': 'phones', 'name': 'Phones'},
             ],
+            '/api/items/cursor' => {
+              'content': [
+                for (final id in ['0.42', 'Nike Backpack', 'Nike Backpack'])
+                  {
+                    'id': id,
+                    'name': id,
+                    'status': 'OPEN',
+                    'type': 'FOUND',
+                    'category': {'id': 'keys', 'name': 'Keys'},
+                  },
+              ],
+            },
+            '/api/items/search/photo' => {
+              'matches': [
+                for (final score in [0.42, 0.94, 0.74])
+                  if (!(options.data as FormData).fields.any(
+                        (entry) => entry.key == 'categoryId',
+                      ) ||
+                      score < 0.7)
+                    {
+                      'score': score,
+                      'item': {
+                        'id': '$score',
+                        'name': 'Item $score',
+                        'type': 'FOUND',
+                        'status': 'OPEN',
+                      },
+                    },
+              ],
+            },
             '/api/items/search/hybrid' => {
               'matches': [
                 {
@@ -269,6 +301,84 @@ void main() {
     await tester.pumpAndSettle();
     expect(requests.last.data['categoryId'], 'keys');
   });
+
+  Future<ItemPhoto?> pickPhoto() async => ItemPhoto(
+    'test.png',
+    base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+    ),
+    DioMediaType('image', 'png'),
+  );
+
+  testWidgets(
+    'photo search keeps all ranked candidates and restores text filters',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: SearchTab(pickPhoto: pickPhoto)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lost'));
+      await tester.tap(find.byTooltip('Search by photo'));
+      await tester.pumpAndSettle();
+      expect(requests.last.path, '/api/items/search/photo');
+      final form = requests.last.data as FormData;
+      expect(form.files.single.key, 'file');
+      expect(form.files.single.value.contentType.toString(), 'image/png');
+      expect(find.text('Item 0.42'), findsOneWidget);
+      expect(find.text('PHOTO RESULTS (3)'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Item 0.94')).dy,
+        lessThan(tester.getTopLeft(find.text('Item 0.74')).dy),
+      );
+      expect(
+        tester.getTopLeft(find.text('Item 0.74')).dy,
+        lessThan(tester.getTopLeft(find.text('Item 0.42')).dy),
+      );
+      expect(requests.where((r) => r.path.endsWith('/photo')), hasLength(1));
+      await tester.enterText(find.byType(TextField), 'wallet');
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pumpAndSettle();
+      expect(requests.last.path, '/api/items/search/hybrid');
+      expect(requests.last.data['type'], 'LOST');
+      expect(find.text('Photo search'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'one photo result keeps unscored category suggestions separate and deduplicated',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: SearchTab(pickPhoto: pickPhoto)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Category filters'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Keys'));
+      await tester.tap(find.byTooltip('Category filters'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Search by photo'));
+      await tester.pumpAndSettle();
+      expect(find.text('PHOTO RESULTS (1)'), findsOneWidget);
+      expect(find.text('Item 0.42'), findsOneWidget);
+      expect(find.text('Nike Backpack'), findsOneWidget);
+      expect(find.text('OTHER FOUND ITEMS IN THIS CATEGORY'), findsOneWidget);
+      expect(requests.last.queryParameters['type'], 'FOUND');
+      expect(requests.last.queryParameters['status'], 'OPEN');
+      expect(requests.last.queryParameters['categoryId'], 'keys');
+      await tester.tap(find.byTooltip('Clear category'));
+      await tester.pumpAndSettle();
+      expect(find.text('PHOTO RESULTS (3)'), findsOneWidget);
+      expect(find.text('Nike Backpack'), findsNothing);
+      await tester.tap(find.byTooltip('Remove search photo'));
+      await tester.pumpAndSettle();
+      expect(find.text('Photo search'), findsNothing);
+      expect(find.text('Item 0.94'), findsNothing);
+    },
+  );
 
   testWidgets(
     'typing uses hybrid search and the photo action is inside the field',
