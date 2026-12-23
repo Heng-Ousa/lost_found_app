@@ -12,6 +12,10 @@ import '../../item/views/item_detail_page.dart';
 import '../../ai/matches_screen.dart';
 import '../../help_feedback/bindings/help_feedback_binding.dart';
 import '../../help_feedback/views/help_feedback_page.dart';
+import '../../profile/bindings/edit_profile_binding.dart';
+import '../../profile/models/profile_model.dart';
+import '../../profile/views/edit_profile_page.dart';
+import '../../profile/widgets/user_avatar.dart';
 
 class ProfileTab extends StatefulWidget {
   final UserEntity? user;
@@ -52,70 +56,13 @@ class _Profile extends State<ProfileTab> {
   }
 
   Future<void> edit() async {
-    String name = profile!['name'], phone = profile!['phone'] ?? '';
-    final key = GlobalKey<FormState>();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Edit profile'),
-        content: Form(
-          key: key,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
-                  initialValue: name,
-                  maxLength: 255,
-                  decoration: const InputDecoration(labelText: 'Name'),
-                  onChanged: (v) => name = v.trim(),
-                  validator: (v) => v!.trim().isEmpty ? 'Enter a name' : null,
-                ),
-                TextFormField(
-                  initialValue: phone,
-                  maxLength: 50,
-                  keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(labelText: 'Phone'),
-                  onChanged: (v) => phone = v.trim(),
-                ),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (key.currentState!.validate()) Navigator.pop(ctx, true);
-            },
-            child: const Text('Save'),
-          ),
-        ],
-      ),
+    final current = profile;
+    if (current == null) return;
+    final updated = await Get.to<bool>(
+      () => const EditProfilePage(),
+      binding: EditProfileBinding(ProfileModel.fromJson(current)),
     );
-    if (ok != true || !mounted) return;
-    try {
-      final res = await api.put(
-        '/api/users/me',
-        data: {'name': name, 'phone': phone},
-      );
-      final p = res['data'];
-      if (myId != p['id']) return;
-      await Get.find<AuthController>().saveProfile(
-        UserEntity(
-          id: p['id'],
-          email: p['email'],
-          name: p['name'],
-          avatar: p['profilePhotoUrl'],
-        ),
-      );
-      if (mounted) setState(() => profile = p);
-    } catch (e) {
-      if (mounted) notice(context, aiError(e));
-    }
+    if (updated == true && mounted) await load();
   }
 
   @override
@@ -143,7 +90,11 @@ class _Profile extends State<ProfileTab> {
         children: [
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: Initials(name),
+            leading: UserAvatar(
+              name: name,
+              imageUrl: profile?['profilePhotoUrl'] ?? widget.user?.avatar,
+              size: 56,
+            ),
             title: Text(name, style: heading),
             subtitle: Text(widget.user?.email ?? ''),
             trailing: IconButton.outlined(
