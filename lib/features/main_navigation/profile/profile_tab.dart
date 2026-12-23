@@ -10,6 +10,8 @@ import '../../report_ui.dart';
 import '../../item/models/item_model.dart';
 import '../../item/views/item_detail_page.dart';
 import '../../ai/matches_screen.dart';
+import '../../help_feedback/bindings/help_feedback_binding.dart';
+import '../../help_feedback/views/help_feedback_page.dart';
 
 class ProfileTab extends StatefulWidget {
   final UserEntity? user;
@@ -217,6 +219,14 @@ class _Profile extends State<ProfileTab> {
                   Icons.settings_outlined,
                   LocaleKeys.settings.tr,
                   widget.onOpenSettings,
+                ),
+                row(
+                  Icons.help_outline,
+                  'Help & feedback',
+                  () => Get.to(
+                    () => const HelpFeedbackPage(),
+                    binding: HelpFeedbackBinding(),
+                  ),
                 ),
               ],
             ),
