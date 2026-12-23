@@ -143,4 +143,30 @@ class LocaleKeys {
   static const onboardingLocationBody = 'onboarding_location_body';
   static const onboardingAllowLocation = 'onboarding_allow_location';
   static const onboardingNotNow = 'onboarding_not_now';
+
+  static const helpFeedback = 'help_feedback';
+  static const helpSearchHint = 'help_search_hint';
+  static const helpCommonQuestions = 'help_common_questions';
+  static const helpNoResults = 'help_no_results';
+  static const helpSendFeedback = 'help_send_feedback';
+  static const helpFeedbackHint = 'help_feedback_hint';
+  static const helpAttach = 'help_attach';
+  static const helpSend = 'help_send';
+  static const helpRemoveImage = 'help_remove_image';
+  static const helpMessageRequired = 'help_message_required';
+  static const helpMessageTooLong = 'help_message_too_long';
+  static const helpImageRejected = 'help_image_rejected';
+  static const helpImageFailed = 'help_image_failed';
+  static const helpThanksTitle = 'help_thanks_title';
+  static const helpThanksBody = 'help_thanks_body';
+  static const helpUnavailable = 'help_unavailable';
+  static const helpSendFailed = 'help_send_failed';
+  static const faqProofQuestion = 'faq_proof_question';
+  static const faqProofAnswer = 'faq_proof_answer';
+  static const faqMeetQuestion = 'faq_meet_question';
+  static const faqMeetAnswer = 'faq_meet_answer';
+  static const faqRewardQuestion = 'faq_reward_question';
+  static const faqRewardAnswer = 'faq_reward_answer';
+  static const faqCloseQuestion = 'faq_close_question';
+  static const faqCloseAnswer = 'faq_close_answer';
 }
