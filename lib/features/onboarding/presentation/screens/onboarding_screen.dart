@@ -195,7 +195,7 @@ class OnboardingScreen extends GetView<OnboardingController> {
                     children: [
                       AppButton(
                         label: LocaleKeys.onboardingAllowLocation.tr,
-                        onPressed: controller.complete,
+                        onPressed: controller.allowLocation,
                         isLoading: controller.isCompleting.value,
                       ),
                       const SizedBox(height: 6),

@@ -51,8 +51,9 @@ class EditProfileController extends GetxController {
   String? validatePhone(String? value) {
     final error = FormValidator.optionalPhone(value);
     if (error != null) return error;
-    if ((value?.trim().length ?? 0) > 50)
+    if ((value?.trim().length ?? 0) > 50) {
       return 'Maximum 50 characters allowed';
+    }
     return null;
   }
 
