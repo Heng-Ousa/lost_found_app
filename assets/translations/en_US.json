@@ -1,4 +1,3 @@
-
 {
   "possible_matches": "Possible matches",
   "matches_empty": "No matches yet. We’ll let you know when a found item looks like one of your lost items.",
@@ -167,5 +166,10 @@
   "faq_reward_question": "Can I offer a reward?",
   "faq_reward_answer": "Yes. When you report a lost item you can add an optional reward amount. The reward is shown on your report, and any payment is arranged directly between you and the finder.",
   "faq_close_question": "How do I close a report?",
-  "faq_close_answer": "Go to Profile > My Reports, tap the three-dot button on the report and choose \"Mark as returned\" once the item is handed over. You can reopen a closed report from the same menu."
+  "faq_close_answer": "Go to Profile > My Reports, tap the three-dot button on the report and choose \"Mark as returned\" once the item is handed over. You can reopen a closed report from the same menu.",
+  "location_locating": "Locating…",
+  "location_enable": "Enable location",
+  "location_turn_on": "Turn on location",
+  "location_unavailable": "Location unavailable",
+  "location_current": "Current location"
 }

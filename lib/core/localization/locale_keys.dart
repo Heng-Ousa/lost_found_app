@@ -169,4 +169,10 @@ class LocaleKeys {
   static const faqRewardAnswer = 'faq_reward_answer';
   static const faqCloseQuestion = 'faq_close_question';
   static const faqCloseAnswer = 'faq_close_answer';
+
+  static const locationLocating = 'location_locating';
+  static const locationEnable = 'location_enable';
+  static const locationTurnOn = 'location_turn_on';
+  static const locationUnavailable = 'location_unavailable';
+  static const locationCurrent = 'location_current';
 }

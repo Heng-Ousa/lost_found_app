@@ -16,6 +16,8 @@ import '../../features/auth/domain/usecases/login_usecase.dart';
 import '../../features/auth/domain/usecases/logout_usecase.dart';
 import '../../features/auth/domain/usecases/signup_usecase.dart';
 import '../../features/auth/presentation/controllers/auth_controller.dart';
+import '../../features/location/controllers/location_controller.dart';
+import '../../features/location/services/location_service.dart';
 
 /// Services & dependencies that live for the whole app lifetime.
 class GlobalBinding extends Bindings {
@@ -61,6 +63,11 @@ class GlobalBinding extends Bindings {
     Get.lazyPut(() => SignupUseCase(Get.find()), fenix: true);
     Get.lazyPut(() => LogoutUseCase(Get.find()), fenix: true);
     Get.lazyPut(() => GetCurrentUserUseCase(Get.find()), fenix: true);
+    Get.lazyPut(() => LocationService(), fenix: true);
+    Get.lazyPut(
+      () => LocationController(Get.find(), Get.find<LocalStorageService>()),
+      fenix: true,
+    );
     Get.put(
       AuthController(
         Get.find(),

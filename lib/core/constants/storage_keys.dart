@@ -6,4 +6,5 @@ class StorageKeys {
   static const locale = 'locale';
   static const themeMode = 'theme_mode';
   static const onboardingDone = 'onboarding_done';
+  static const lastArea = 'last_area';
 }

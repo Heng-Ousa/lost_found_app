@@ -5,6 +5,7 @@ import 'package:l_f_app/features/item_report/models/category_model.dart';
 
 import '../../../core/localization/locale_keys.dart';
 import 'home_data.dart';
+import '../../location/widgets/home_area_label.dart';
 
 class HomeLocationHeader extends StatelessWidget {
   const HomeLocationHeader({super.key, this.compact = false});
@@ -13,41 +14,12 @@ class HomeLocationHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
     return Row(
       children: [
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (!compact) ...[
-                Text(
-                  LocaleKeys.homeYourArea.tr,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 3),
-              ],
-              Row(
-                children: [
-                  Icon(
-                    Icons.location_on_rounded,
-                    size: 16,
-                    color: colorScheme.onSurface,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    LocaleKeys.homeArea.tr,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: HomeAreaLabel(compact: compact),
           ),
         ),
         if (!compact) const NotificationBell(),

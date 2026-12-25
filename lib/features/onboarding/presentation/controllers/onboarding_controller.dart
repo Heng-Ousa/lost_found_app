@@ -11,6 +11,7 @@ import '../../../../core/storage/local_storage_service.dart';
 import '../../../../core/widgets/app_dialog.dart';
 import '../../data/models/onboarding_slide.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
+import '../../../location/controllers/location_controller.dart';
 
 class OnboardingController extends GetxController {
   OnboardingController(this._storage, this._auth);
@@ -26,6 +27,7 @@ class OnboardingController extends GetxController {
   final isLoadingSlides = true.obs;
   final slideLoadError = ''.obs;
   final slides = <OnboardingSlide>[].obs;
+  bool _requestingLocation = false;
 
   void onPageChanged(int index) => currentPage.value = index;
 
@@ -96,6 +98,17 @@ class OnboardingController extends GetxController {
     } finally {
       isCompleting.value = false;
     }
+  }
+
+  Future<void> allowLocation() async {
+    if (isCompleting.value || _requestingLocation) return;
+    _requestingLocation = true;
+    try {
+      await Get.find<LocationController>().requestPermission();
+    } finally {
+      _requestingLocation = false;
+    }
+    await complete();
   }
 
   @override
