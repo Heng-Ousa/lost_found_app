@@ -16,7 +16,7 @@ class ItemModel {
   final DateTime? dateTime;
   final double? rewardAmount;
   final String? storageLocation;
-
+  final double? locationLat, locationLng;
   const ItemModel({
     this.ownerId,
     this.ownerName,
@@ -36,6 +36,8 @@ class ItemModel {
     this.dateTime,
     this.rewardAmount,
     this.storageLocation,
+    this.locationLat,
+    this.locationLng,
   });
 
   factory ItemModel.fromJson(Map<String, dynamic> json) {
@@ -62,6 +64,8 @@ class ItemModel {
           : DateTime.parse(json['dateTime'] as String),
       rewardAmount: (json['rewardAmount'] as num?)?.toDouble(),
       storageLocation: json['storageLocation'] as String?,
+      locationLat: (json['locationLat'] as num?)?.toDouble(),
+      locationLng: (json['locationLng'] as num?)?.toDouble(),
     );
   }
 
@@ -76,4 +80,6 @@ class ItemModel {
   bool get hasReward => (rewardAmount ?? 0) > 0;
 
   String get categoryName => category?.name ?? 'Unknown';
+
+  bool get hasLocation => locationLat != null && locationLng != null;
 }

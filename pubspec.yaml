@@ -51,6 +51,7 @@ dependencies:
   uuid: ^4.7.0
   geolocator: ^14.0.2
   geocoding: ^5.1.0
+  google_maps_flutter: ^2.18.1
 
 dev_dependencies:
   flutter_test:

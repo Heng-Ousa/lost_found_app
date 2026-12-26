@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../controllers/item_report_controller.dart';
 import '../widgets/report_type_selector.dart';
 import '../../report_ui.dart';
+import '../widgets/report_location_field.dart';
 
 class ItemReportPage extends GetView<ItemReportController> {
   const ItemReportPage({super.key});
@@ -238,7 +239,7 @@ class ItemReportPage extends GetView<ItemReportController> {
                             c.validateDescription,
                             lines: 3,
                           ),
-                          const MapPreview(),
+                          ReportLocationField(controller: c),
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             spacing: 10,

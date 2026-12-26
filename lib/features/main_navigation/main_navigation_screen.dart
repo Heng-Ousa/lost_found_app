@@ -14,6 +14,7 @@ import 'home/home_tab.dart';
 import 'profile/profile_tab.dart';
 import 'search/search_tab.dart';
 import 'settings/settings_screen.dart';
+import 'package:l_f_app/features/map/controllers/item_map_controller.dart';
 
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
@@ -84,6 +85,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               setState(() => _selectedIndex = 0);
             }
             await homeController.fetchItems();
+            if (Get.isRegistered<ItemMapController>()) {
+              await Get.find<ItemMapController>().load();
+            }
             if (!context.mounted) return;
 
             ScaffoldMessenger.of(
