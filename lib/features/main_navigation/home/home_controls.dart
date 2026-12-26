@@ -8,9 +8,10 @@ import 'home_data.dart';
 import '../../location/widgets/home_area_label.dart';
 
 class HomeLocationHeader extends StatelessWidget {
-  const HomeLocationHeader({super.key, this.compact = false});
+  const HomeLocationHeader({super.key, this.compact = false, this.onAreaTap});
 
   final bool compact;
+  final VoidCallback? onAreaTap;
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +20,7 @@ class HomeLocationHeader extends StatelessWidget {
         Expanded(
           child: Align(
             alignment: Alignment.centerLeft,
-            child: HomeAreaLabel(compact: compact),
+            child: HomeAreaLabel(compact: compact, onTap: onAreaTap),
           ),
         ),
         if (!compact) const NotificationBell(),

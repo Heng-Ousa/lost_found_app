@@ -7,6 +7,9 @@ import 'package:flutter/widgets.dart' show Locale;
 /// Thin wrapper around permission, GPS and reverse geocoding.
 /// Coordinates stay on the device; nothing here calls the backend.
 class LocationService {
+  double distanceMeters(double lat1, double lng1, double lat2, double lng2) =>
+      Geolocator.distanceBetween(lat1, lng1, lat2, lng2);
+
   /// Asks for the "while in use" permission if it has not been decided yet.
   Future<LocationPermission> requestPermission() async {
     var permission = await Geolocator.checkPermission();

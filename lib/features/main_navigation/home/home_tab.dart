@@ -1,15 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:l_f_app/core/widgets/app_dialog.dart';
 import 'package:l_f_app/features/item/controllers/home_controller.dart';
 import 'package:l_f_app/features/item/views/item_detail_page.dart';
-
 import '../../../core/localization/locale_keys.dart';
 import '../../ai/matches_screen.dart';
 import 'home_controls.dart';
 import 'home_data.dart';
-
 import 'home_report_card.dart';
+import '../../map/widgets/report_map.dart';
 
 class HomeTab extends StatefulWidget {
   const HomeTab({super.key, this.onOpenSearch, this.onPhotoSearch});
@@ -23,7 +21,7 @@ class HomeTab extends StatefulWidget {
 class _HomeTabState extends State<HomeTab> {
   final HomeController controller = Get.find<HomeController>();
   final ScrollController _scrollController = ScrollController();
-
+  HomeView _view = HomeView.list;
   void _onScroll() {
     if (!_scrollController.hasClients) return;
 
@@ -51,86 +49,86 @@ class _HomeTabState extends State<HomeTab> {
 
   @override
   Widget build(BuildContext context) {
+    final isMap = _view == HomeView.map;
+
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const HomeLocationHeader(),
-
+            HomeLocationHeader(
+              compact: isMap,
+              onAreaTap: isMap
+                  ? null
+                  : () => setState(() => _view = HomeView.map),
+            ),
             const SizedBox(height: 16),
-
             HomeSearchField(
               onTap: widget.onOpenSearch,
               onPhotoSearch: widget.onPhotoSearch,
             ),
-
             const SizedBox(height: 12),
-
-            OutlinedButton.icon(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const MatchesScreen()),
+            if (!isMap) ...[
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const MatchesScreen(),
+                  ),
+                ),
+                icon: const Icon(Icons.join_inner_rounded),
+                label: Text(LocaleKeys.possibleMatches.tr),
               ),
-              icon: const Icon(Icons.join_inner_rounded),
-              label: Text(LocaleKeys.possibleMatches.tr),
-            ),
-
-            const SizedBox(height: 12),
-            Obx(() {
-              if (controller.isLoadingCategories.value) {
-                return const LinearProgressIndicator();
-              }
-
-              if (controller.categoryError.value != null) {
-                return TextButton(
-                  onPressed: controller.fetchCategories,
-                  child: const Text('Retry loading categories'),
-                );
-              }
-
-              return HomeCategoryFilters(
-                categories: controller.categories.toList(),
-                selectedCategoryId: controller.selectedCategoryId.value,
-                enabled:
-                    !controller.isLoading.value &&
-                    !controller.isLoadingMore.value,
-                onCategorySelected: (categoryId) {
-                  if (categoryId == controller.selectedCategoryId.value) {
-                    return;
-                  }
-
-                  if (_scrollController.hasClients) {
-                    _scrollController.jumpTo(0);
-                  }
-
-                  controller.selectCategory(categoryId);
-                },
-              );
-            }),
-
-            const SizedBox(height: 16),
-
-            HomeViewHeader(
-              title: LocaleKeys.homeRecentReports.tr,
-              selectedView: HomeView.list,
-              onViewSelected: (view) {
-                if (view == HomeView.map) {
-                  AppDialog.showError(
-                    'Map is not implemented yet.',
-                    title: 'Location',
+              const SizedBox(height: 12),
+              Obx(() {
+                if (controller.isLoadingCategories.value) {
+                  return const LinearProgressIndicator();
+                }
+                if (controller.categoryError.value != null) {
+                  return TextButton(
+                    onPressed: controller.fetchCategories,
+                    child: const Text('Retry loading categories'),
                   );
                 }
+                return HomeCategoryFilters(
+                  categories: controller.categories.toList(),
+                  selectedCategoryId: controller.selectedCategoryId.value,
+                  enabled:
+                      !controller.isLoading.value &&
+                      !controller.isLoadingMore.value,
+                  onCategorySelected: (categoryId) {
+                    if (categoryId == controller.selectedCategoryId.value) {
+                      return;
+                    }
+                    if (_scrollController.hasClients) {
+                      _scrollController.jumpTo(0);
+                    }
+                    controller.selectCategory(categoryId);
+                  },
+                );
+              }),
+              const SizedBox(height: 16),
+            ],
+            HomeViewHeader(
+              title: isMap
+                  ? LocaleKeys.homeNearYou.tr
+                  : LocaleKeys.homeRecentReports.tr,
+              selectedView: _view,
+              onViewSelected: (view) {
+                if (view != _view) setState(() => _view = view);
               },
             ),
-
             const SizedBox(height: 10),
-
             Expanded(
-              child: RefreshIndicator(
-                onRefresh: controller.fetchItems,
-                child: _buildItemList(),
-              ),
+              child: isMap
+                  ? const Padding(
+                      padding: EdgeInsets.only(bottom: 12),
+                      child: ReportMap(),
+                    )
+                  : RefreshIndicator(
+                      onRefresh: controller.fetchItems,
+                      child: _buildItemList(),
+                    ),
             ),
           ],
         ),

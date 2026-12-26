@@ -12,6 +12,8 @@ import 'package:l_f_app/features/item_report/repositories/category_repository.da
 import 'package:l_f_app/features/item_report/repositories/item_repository.dart';
 import 'package:l_f_app/features/item_report/validators/image_validator.dart';
 import 'package:uuid/uuid.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:l_f_app/features/map/views/location_picker_page.dart';
 
 enum ReportType { lost, found }
 
@@ -177,6 +179,15 @@ class ItemReportController extends GetxController {
     return null;
   }
 
+  final location = Rxn<LatLng>();
+
+  Future<void> pickLocation() async {
+    final picked = await Get.to<LatLng>(
+      () => LocationPickerPage(initial: location.value),
+    );
+    if (picked != null) location.value = picked;
+  }
+
   Future<void> pickImages() async {
     try {
       final remaining = maxImages - existingCount - selectedImages.length;
@@ -240,6 +251,7 @@ class ItemReportController extends GetxController {
     selectedCategoryId.value = null;
     isSubmitting.value = false;
     selectedDateTime.value = null;
+    location.value = null;
     colorController.clear();
     rewardController.clear();
     storageLocationController.clear();
@@ -289,6 +301,8 @@ class ItemReportController extends GetxController {
         storageLocation: isFound
             ? _optionalText(storageLocationController.text)
             : null,
+        locationLat: location.value?.latitude,
+        locationLng: location.value?.longitude,
       );
 
       await _itemRepository.createItem(
@@ -392,6 +406,9 @@ class ItemReportController extends GetxController {
       selectedDateTime.value = original.dateTime?.toLocal();
       rewardController.text = original.rewardAmount?.toString() ?? '';
       storageLocationController.text = original.storageLocation ?? '';
+      if (original.hasLocation) {
+        location.value = LatLng(original.locationLat!, original.locationLng!);
+      }
     }
     loadCategories();
   }

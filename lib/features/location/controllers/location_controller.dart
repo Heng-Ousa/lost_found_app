@@ -116,4 +116,23 @@ class LocationController extends GetxController with WidgetsBindingObserver {
         await refresh();
     }
   }
+
+  bool get needsAttention => const {
+    LocationStatus.denied,
+    LocationStatus.deniedForever,
+    LocationStatus.serviceOff,
+  }.contains(status.value);
+
+  /// "0.8 km", or null when either position is unknown.
+  String? distanceTo(double? lat, double? lng) {
+    // Read both observables first so Obx always tracks them.
+    final myLat = latitude.value;
+    final myLng = longitude.value;
+    if (myLat == null || myLng == null || lat == null || lng == null) {
+      return null;
+    }
+    final km = _service.distanceMeters(myLat, myLng, lat, lng) / 1000;
+    if (km < 0.1) return '<0.1 km';
+    return km < 10 ? '${km.toStringAsFixed(1)} km' : '${km.round()} km';
+  }
 }

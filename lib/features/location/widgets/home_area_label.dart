@@ -6,7 +6,8 @@ import 'package:l_f_app/features/location/models/location_result.dart';
 
 /// "Your area" + pin + the real area name, for the Home header.
 class HomeAreaLabel extends StatefulWidget {
-  const HomeAreaLabel({super.key, this.compact = false});
+  const HomeAreaLabel({super.key, this.compact = false, this.onTap});
+  final VoidCallback? onTap;
 
   /// Hides the small "Your area" caption.
   final bool compact;
@@ -25,6 +26,15 @@ class _HomeAreaLabelState extends State<HomeAreaLabel> {
     WidgetsBinding.instance.addPostFrameCallback((_) => controller.refresh());
   }
 
+  void _handleTap() {
+    final onTap = widget.onTap;
+    if (onTap == null || controller.needsAttention) {
+      controller.onHeaderTap(); // ask for permission / open settings / refresh
+      return;
+    }
+    onTap();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -32,7 +42,7 @@ class _HomeAreaLabelState extends State<HomeAreaLabel> {
 
     return InkWell(
       borderRadius: BorderRadius.circular(8),
-      onTap: controller.onHeaderTap,
+      onTap: _handleTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,

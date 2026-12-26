@@ -3,7 +3,7 @@ import 'package:get/get.dart';
 import 'package:l_f_app/core/widgets/app_network_image.dart';
 import 'package:l_f_app/features/item/models/item_model.dart';
 import 'package:l_f_app/features/saved_item/widgets/bookmark_button.dart';
-
+import '../../location/controllers/location_controller.dart';
 import '../../../core/localization/locale_keys.dart';
 import '../../report_ui.dart' show yellow;
 
@@ -76,12 +76,21 @@ class HomeReportCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: subtitle,
                 ),
-                Text(
-                  MaterialLocalizations.of(context).formatMediumDate(date),
-                  style: subtitle?.copyWith(fontSize: 11),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                Obx(() {
+                  final distance = Get.find<LocationController>().distanceTo(
+                    report.locationLat,
+                    report.locationLng,
+                  );
+                  final dateText = MaterialLocalizations.of(
+                    context,
+                  ).formatMediumDate(date);
+                  return Text(
+                    distance == null ? dateText : '$dateText · $distance',
+                    style: subtitle?.copyWith(fontSize: 11),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  );
+                }),
               ],
             ),
           ),

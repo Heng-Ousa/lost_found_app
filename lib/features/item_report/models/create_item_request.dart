@@ -9,6 +9,8 @@ class CreateItemRequest {
   final DateTime? dateTime;
   final double? rewardAmount;
   final String? storageLocation;
+  final double? locationLat;
+  final double? locationLng;
 
   const CreateItemRequest({
     this.clientRequestId,
@@ -21,6 +23,8 @@ class CreateItemRequest {
     this.dateTime,
     this.rewardAmount,
     this.storageLocation,
+    this.locationLat,
+    this.locationLng,
   });
 
   Map<String, dynamic> toJson() {
@@ -36,6 +40,10 @@ class CreateItemRequest {
       if (type == 'LOST' && rewardAmount != null) 'rewardAmount': rewardAmount,
       if (type == 'FOUND' && storageLocation != null)
         'storageLocation': storageLocation,
+      if (locationLat != null && locationLng != null) ...{
+        'locationLat': locationLat,
+        'locationLng': locationLng,
+      },
     };
   }
 }

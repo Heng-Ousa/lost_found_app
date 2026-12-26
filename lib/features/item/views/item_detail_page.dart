@@ -10,6 +10,8 @@ import '../../report_ui.dart';
 import '../../main_navigation/chat/chat_tab.dart';
 import '../controllers/home_controller.dart';
 import '../models/item_model.dart';
+import '../../map/controllers/item_map_controller.dart';
+import '../../map/widgets/item_location_card.dart';
 
 Stream<ItemModel> ownReports() async* {
   String? cursor;
@@ -47,6 +49,9 @@ Future<void> refreshReports() async {
   }
   if (Get.isRegistered<SavedItemController>()) {
     await Get.find<SavedItemController>().loadSavedIds();
+  }
+  if (Get.isRegistered<ItemMapController>()) {
+    await Get.find<ItemMapController>().load();
   }
 }
 
@@ -290,7 +295,7 @@ class _Details extends State<ItemDetailPage> {
                   Text(
                     '${item.status} · ${MaterialLocalizations.of(context).formatMediumDate((item.dateTime ?? item.createdAt).toLocal())}',
                   ),
-                  const MapPreview(detail: true),
+                  if (item.hasLocation) ItemLocationCard(item: item),
                   Container(
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(16),
