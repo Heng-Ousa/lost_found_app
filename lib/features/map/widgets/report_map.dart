@@ -11,7 +11,7 @@ import 'package:l_f_app/features/main_navigation/home/home_report_card.dart'
     show HomeStatusBadge;
 import 'package:l_f_app/features/map/controllers/item_map_controller.dart';
 import 'package:l_f_app/features/map/map_style.dart';
-import 'package:l_f_app/features/map/widgets/marker_icons.dart';
+import 'package:l_f_app/features/map/report_area.dart';
 import 'package:l_f_app/features/report_ui.dart' show yellow;
 
 /// Google Map with all located reports. Used by Home ("Map") and by the
@@ -28,21 +28,21 @@ class _ReportMapState extends State<ReportMap> {
   final LocationController _location = Get.find<LocationController>();
 
   GoogleMapController? _googleMap;
-  MarkerIcons? _icons;
   late final Worker _selectWorker;
   late final Worker _locationWorker;
+  late final LatLng _startTarget;
   bool _centeredOnUser = false;
 
   @override
   void initState() {
     super.initState();
-
-    MarkerIcons.create().then((icons) {
-      if (mounted) setState(() => _icons = icons);
-    });
+    _startTarget = _initialTarget();
+    // Recheck previously loaded reports when switching back from the list.
+    if (!_map.isLoading.value) _map.load();
 
     _selectWorker = ever(_map.selectedId, (_) => _moveToSelected());
-    _locationWorker = ever(_location.latitude, (_) => _centerOnUser());
+    // The controller publishes both coordinates before marking the fix ready.
+    _locationWorker = ever(_location.status, (_) => _centerOnUser());
   }
 
   @override
@@ -56,25 +56,25 @@ class _ReportMapState extends State<ReportMap> {
     final item = _map.selected;
     if (item == null || !item.hasLocation) return;
 
-    _googleMap?.animateCamera(
-      CameraUpdate.newLatLng(LatLng(item.locationLat!, item.locationLng!)),
-    );
+    _googleMap?.animateCamera(CameraUpdate.newLatLng(reportCenter(item)));
   }
 
   void _centerOnUser() {
+    final map = _googleMap;
+    if (map == null || _location.status.value != LocationStatus.ready) return;
     final lat = _location.latitude.value;
     final lng = _location.longitude.value;
     if (_centeredOnUser || lat == null || lng == null) return;
     if (_map.selected != null) return;
 
     _centeredOnUser = true;
-    _googleMap?.animateCamera(CameraUpdate.newLatLngZoom(LatLng(lat, lng), 15));
+    map.animateCamera(CameraUpdate.newLatLngZoom(LatLng(lat, lng), 12));
   }
 
   LatLng _initialTarget() {
     final item = _map.selected;
     if (item != null && item.hasLocation) {
-      return LatLng(item.locationLat!, item.locationLng!);
+      return reportCenter(item);
     }
 
     final lat = _location.latitude.value;
@@ -86,28 +86,62 @@ class _ReportMapState extends State<ReportMap> {
 
     if (_map.items.isNotEmpty) {
       final first = _map.items.first;
-      return LatLng(first.locationLat!, first.locationLng!);
+      return reportCenter(first);
     }
     return const LatLng(kDefaultLat, kDefaultLng);
   }
 
-  Set<Marker> _markers() {
-    final icons = _icons;
-    if (icons == null) return {};
-
+  Set<Circle> _areas() {
+    final groups = <LatLng, List<ItemModel>>{};
+    for (final item in _map.items) {
+      (groups[reportCenter(item)] ??= []).add(item);
+    }
     final selectedId = _map.selectedId.value;
-    return {
-      for (final item in _map.items)
-        Marker(
-          markerId: MarkerId(item.id),
-          position: LatLng(item.locationLat!, item.locationLng!),
-          icon: icons.forItem(
-            isFound: item.isFound,
-            selected: item.id == selectedId,
-          ),
-          onTap: () => _map.select(item.id),
+    return groups.entries.map((entry) {
+      final reports = entry.value;
+      final selected = reports.firstWhereOrNull((r) => r.id == selectedId);
+      final mixed = reports.any((r) => r.isFound != reports.first.isFound);
+      return reportArea(
+        id: entry.key.toString(),
+        center: entry.key,
+        selected: selected != null,
+        color: mixed
+            ? Colors.blue.shade800
+            : reports.first.isFound
+            ? yellow
+            : Colors.black,
+        onTap: () => _chooseReport(reports),
+      );
+    }).toSet();
+  }
+
+  Future<void> _chooseReport(List<ItemModel> reports) async {
+    if (reports.length == 1) {
+      _map.select(reports.single.id);
+      return;
+    }
+    final id = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (context) => SafeArea(
+        child: ListView.builder(
+          shrinkWrap: true,
+          itemCount: reports.length,
+          itemBuilder: (context, index) {
+            final item = reports[index];
+            return ListTile(
+              title: Text(item.name),
+              subtitle: Text(
+                item.isFound ? LocaleKeys.homeFound.tr : LocaleKeys.homeLost.tr,
+              ),
+              onTap: () => Navigator.pop(context, item.id),
+            );
+          },
         ),
-    };
+      ),
+    );
+    if (mounted && id != null) _map.select(id);
   }
 
   @override
@@ -120,11 +154,11 @@ class _ReportMapState extends State<ReportMap> {
             child: Obx(
               () => GoogleMap(
                 initialCameraPosition: CameraPosition(
-                  target: _initialTarget(),
-                  zoom: 15,
+                  target: _startTarget,
+                  zoom: 12,
                 ),
                 style: kMapStyle,
-                markers: _markers(),
+                circles: _areas(),
                 // Keeps the Google logo clear of the bottom card.
                 padding: const EdgeInsets.only(bottom: 96),
                 myLocationEnabled:
@@ -135,6 +169,7 @@ class _ReportMapState extends State<ReportMap> {
                 onMapCreated: (controller) {
                   _googleMap = controller;
                   _moveToSelected();
+                  _centerOnUser();
                 },
                 onTap: (_) => _map.clearSelection(),
               ),
@@ -223,6 +258,7 @@ class _Legend extends StatelessWidget {
           children: [
             _entry(Colors.black, LocaleKeys.homeLost.tr),
             _entry(yellow, LocaleKeys.homeFound.tr),
+            _entry(Colors.blue.shade800, 'Both'),
           ],
         ),
       ),
@@ -313,9 +349,10 @@ class _SelectedCard extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Obx(() {
+                  final center = reportCenter(item);
                   final distance = Get.find<LocationController>().distanceTo(
-                    item.locationLat,
-                    item.locationLng,
+                    center.latitude,
+                    center.longitude,
                   );
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -334,7 +371,7 @@ class _SelectedCard extends StatelessWidget {
                       Text(
                         distance == null
                             ? item.categoryName
-                            : '${item.categoryName} · $distance',
+                            : '${item.categoryName} · ~$distance',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(

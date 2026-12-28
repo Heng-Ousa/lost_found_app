@@ -1,3 +1,4 @@
+import '../../location/models/location_visibility.dart';
 import 'package:l_f_app/features/item_report/models/category_model.dart';
 
 class ItemModel {
@@ -17,6 +18,7 @@ class ItemModel {
   final double? rewardAmount;
   final String? storageLocation;
   final double? locationLat, locationLng;
+  final LocationVisibility locationVisibility;
   const ItemModel({
     this.ownerId,
     this.ownerName,
@@ -36,11 +38,24 @@ class ItemModel {
     this.dateTime,
     this.rewardAmount,
     this.storageLocation,
+    this.locationVisibility = LocationVisibility.approximate,
     this.locationLat,
     this.locationLng,
   });
 
   factory ItemModel.fromJson(Map<String, dynamic> json) {
+    // Legacy responses omitted visibility. Unknown explicit values fail closed.
+    final visible =
+        !json.containsKey('locationVisibility') ||
+        json['locationVisibility'] == LocationVisibility.approximate.apiValue;
+    final lat = (json['locationLat'] as num?)?.toDouble();
+    final lng = (json['locationLng'] as num?)?.toDouble();
+    final valid =
+        visible &&
+        lat != null &&
+        lng != null &&
+        lat.abs() <= 90 &&
+        lng.abs() <= 180;
     return ItemModel(
       ownerId: json['owner']?['id'],
       ownerName: json['owner']?['name'],
@@ -64,8 +79,11 @@ class ItemModel {
           : DateTime.parse(json['dateTime'] as String),
       rewardAmount: (json['rewardAmount'] as num?)?.toDouble(),
       storageLocation: json['storageLocation'] as String?,
-      locationLat: (json['locationLat'] as num?)?.toDouble(),
-      locationLng: (json['locationLng'] as num?)?.toDouble(),
+      locationVisibility: valid
+          ? LocationVisibility.approximate
+          : LocationVisibility.hidden,
+      locationLat: valid ? lat : null,
+      locationLng: valid ? lng : null,
     );
   }
 
@@ -81,5 +99,10 @@ class ItemModel {
 
   String get categoryName => category?.name ?? 'Unknown';
 
-  bool get hasLocation => locationLat != null && locationLng != null;
+  bool get hasLocation =>
+      locationVisibility == LocationVisibility.approximate &&
+      locationLat != null &&
+      locationLng != null;
+
+  bool get showsPublicArea => status == 'OPEN' && hasLocation;
 }

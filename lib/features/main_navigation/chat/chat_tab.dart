@@ -241,7 +241,7 @@ class _Conversation extends State<ConversationPage> {
           );
         }
         await reload();
-        await refreshReports();
+        await refreshReports(changedId: id);
       }
       if (mounted) {
         notice(

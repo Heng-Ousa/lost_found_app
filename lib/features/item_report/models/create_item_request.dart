@@ -1,3 +1,5 @@
+import '../../location/models/location_visibility.dart';
+
 class CreateItemRequest {
   final String? clientRequestId;
   final String type;
@@ -9,6 +11,7 @@ class CreateItemRequest {
   final DateTime? dateTime;
   final double? rewardAmount;
   final String? storageLocation;
+  final LocationVisibility locationVisibility;
   final double? locationLat;
   final double? locationLng;
 
@@ -23,9 +26,15 @@ class CreateItemRequest {
     this.dateTime,
     this.rewardAmount,
     this.storageLocation,
+    this.locationVisibility = LocationVisibility.approximate,
     this.locationLat,
     this.locationLng,
   });
+
+  bool get sharesArea =>
+      locationVisibility == LocationVisibility.approximate &&
+      locationLat != null &&
+      locationLng != null;
 
   Map<String, dynamic> toJson() {
     return {
@@ -40,7 +49,10 @@ class CreateItemRequest {
       if (type == 'LOST' && rewardAmount != null) 'rewardAmount': rewardAmount,
       if (type == 'FOUND' && storageLocation != null)
         'storageLocation': storageLocation,
-      if (locationLat != null && locationLng != null) ...{
+      'locationVisibility': sharesArea
+          ? LocationVisibility.approximate.apiValue
+          : LocationVisibility.hidden.apiValue,
+      if (sharesArea) ...{
         'locationLat': locationLat,
         'locationLng': locationLng,
       },

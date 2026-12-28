@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:flutter/services.dart';
 import 'package:dio/dio.dart' as dio;
 import 'package:l_f_app/core/network/api_client.dart';
@@ -22,6 +23,9 @@ import 'package:l_f_app/features/auth/presentation/controllers/auth_controller.d
 import 'package:l_f_app/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:l_f_app/features/onboarding/presentation/widgets/onboarding_illustration.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:l_f_app/features/map/widgets/report_map.dart';
+import 'package:l_f_app/features/map/controllers/item_map_controller.dart';
+import 'support/test_location.dart';
 
 class _MockAuthRepository extends Mock implements AuthRepository {}
 
@@ -36,6 +40,7 @@ class _Client extends Mock implements DioClient {}
 
 void main() {
   setUp(() {
+    registerTestLocation();
     final client = _Client();
     final driver = dio.Dio();
     driver.interceptors.add(
@@ -53,6 +58,10 @@ void main() {
                 for (final name in [if (!phones) 'Wallet', 'Phone'])
                   {
                     'id': name,
+                    if (name == 'Wallet') ...{
+                      'locationLat': 11.56,
+                      'locationLng': 104.92,
+                    },
                     'name': name,
                     'type': 'LOST',
                     'createdAt': '2026-01-01T00:00:00Z',
@@ -217,9 +226,18 @@ void main() {
     expect(find.text('Wallet'), findsOneWidget);
     await tester.tap(find.text('home_view_map'));
     await tester.pumpAndSettle();
-    expect(find.text('Map is not implemented yet.'), findsOneWidget);
-    await tester.tap(find.text('ok'));
+    expect(find.byType(ReportMap), findsOneWidget);
+    final map = Get.find<ItemMapController>();
+    expect(map.items.single.name, 'Wallet');
+    final areaMap = tester.widget<GoogleMap>(find.byType(GoogleMap));
+    expect(areaMap.markers, isEmpty);
+    expect(areaMap.circles.single.center, const LatLng(11.56, 104.92));
+    areaMap.circles.single.onTap!();
     await tester.pumpAndSettle();
+    expect(find.text('Wallet'), findsOneWidget);
+    await tester.tap(find.text('home_view_list'));
+    await tester.pumpAndSettle();
+    expect(find.text('Wallet'), findsOneWidget);
 
     await tester.tap(find.text('search').last);
     await tester.pumpAndSettle();
@@ -240,6 +258,8 @@ void main() {
     expect(find.text('My reports'), findsOneWidget);
     expect(find.text('Avery User'), findsOneWidget);
     expect(find.text('avery@example.com'), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    await tester.pumpAndSettle();
     expect(find.text('logout'), findsOneWidget);
 
     await tester.tap(find.text('settings'));
@@ -257,6 +277,8 @@ void main() {
     expect(Get.find<ThemeController>().themeMode.value, ThemeMode.light);
 
     await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, 500));
     await tester.pumpAndSettle();
     expect(find.text('My reports'), findsOneWidget);
   });

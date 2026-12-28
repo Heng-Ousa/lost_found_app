@@ -25,9 +25,9 @@ class _ItemMapPageState extends State<ItemMapPage> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _controller.focus(widget.item),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _controller.focus(widget.item);
+    });
   }
 
   @override

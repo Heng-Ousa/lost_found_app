@@ -43,7 +43,10 @@ Future<void> openItem(BuildContext context, String id) async {
   }
 }
 
-Future<void> refreshReports() async {
+Future<void> refreshReports({String? changedId}) async {
+  if (changedId != null && Get.isRegistered<ItemMapController>()) {
+    Get.find<ItemMapController>().invalidate(changedId);
+  }
   if (Get.isRegistered<HomeController>()) {
     await Get.find<HomeController>().fetchItems();
   }
@@ -126,10 +129,9 @@ class _Details extends State<ItemDetailPage> {
         );
         return;
       case 'Edit':
-        if (item.isFound) {
-          await reload();
-          if (!mounted) return;
-        }
+        // Never save rounded public coordinates over the owner's original fix.
+        await reload();
+        if (!mounted) return;
         final updated = await Get.to<bool>(
           () => const ItemReportPage(),
           binding: ItemReportBinding(item),
@@ -177,7 +179,7 @@ class _Details extends State<ItemDetailPage> {
         }
         await api.delete(path);
         if (mounted) Navigator.pop(context);
-        await refreshReports();
+        await refreshReports(changedId: item.id);
         return;
       default:
         if (!await confirm(context, '$action this report?', action)) return;
@@ -186,8 +188,8 @@ class _Details extends State<ItemDetailPage> {
           data: {'status': action == 'Close' ? 'CLOSED' : 'OPEN'},
         );
     }
+    await refreshReports(changedId: item.id);
     await reload();
-    await refreshReports();
   });
 
   @override
@@ -295,7 +297,7 @@ class _Details extends State<ItemDetailPage> {
                   Text(
                     '${item.status} · ${MaterialLocalizations.of(context).formatMediumDate((item.dateTime ?? item.createdAt).toLocal())}',
                   ),
-                  if (item.hasLocation) ItemLocationCard(item: item),
+                  if (item.showsPublicArea) ItemLocationCard(item: item),
                   Container(
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(16),

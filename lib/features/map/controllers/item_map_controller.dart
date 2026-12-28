@@ -21,6 +21,7 @@ class ItemMapController extends GetxController {
 
   /// Report opened from "Open map". Kept even if the feed does not return it.
   ItemModel? _pinned;
+  int _generation = 0;
   Worker? _categoryWorker;
 
   ItemModel? get selected {
@@ -50,7 +51,7 @@ class ItemMapController extends GetxController {
   }
 
   Future<void> load() async {
-    if (isLoading.value) return;
+    final generation = ++_generation;
 
     try {
       isLoading.value = true;
@@ -70,6 +71,7 @@ class ItemMapController extends GetxController {
           cursor: cursor,
           categoryId: categoryId,
         );
+        if (isClosed || generation != _generation) return;
         all.addAll(page.content);
         cursor = page.hasNext ? page.nextCursor : null;
         pages++;
@@ -77,9 +79,11 @@ class ItemMapController extends GetxController {
 
       if (isClosed) return;
 
-      final located = all.where((item) => item.hasLocation).toList();
+      final located = all.where((item) => item.showsPublicArea).toList();
       final pinned = _pinned;
-      if (pinned != null && !located.any((item) => item.id == pinned.id)) {
+      if (pinned != null && all.any((item) => item.id == pinned.id)) {
+        _pinned = null;
+      } else if (pinned != null) {
         located.insert(0, pinned);
       }
       items.assignAll(located);
@@ -88,13 +92,25 @@ class ItemMapController extends GetxController {
         selectedId.value = null;
       }
     } on ApiException catch (e) {
-      if (!isClosed) errorMessage.value = e.message;
+      if (!isClosed && generation == _generation) {
+        errorMessage.value = e.message;
+      }
     } catch (e) {
       debugPrint('Map load error: $e');
-      if (!isClosed) errorMessage.value = 'Failed to load the map';
+      if (!isClosed && generation == _generation) {
+        errorMessage.value = 'Failed to load the map';
+      }
     } finally {
-      if (!isClosed) isLoading.value = false;
+      if (!isClosed && generation == _generation) isLoading.value = false;
     }
+  }
+
+  void invalidate(String id) {
+    ++_generation;
+    isLoading.value = false;
+    if (_pinned?.id == id) _pinned = null;
+    if (selectedId.value == id) selectedId.value = null;
+    items.removeWhere((item) => item.id == id);
   }
 
   void select(String id) => selectedId.value = id;
@@ -106,7 +122,7 @@ class ItemMapController extends GetxController {
 
   /// Selects [item], adding it to the map if the feed did not include it.
   void focus(ItemModel item) {
-    if (!item.hasLocation) return;
+    if (!item.showsPublicArea) return;
 
     _pinned = item;
     if (!items.any((i) => i.id == item.id)) items.insert(0, item);

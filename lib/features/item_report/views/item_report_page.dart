@@ -275,7 +275,7 @@ class ItemReportPage extends GetView<ItemReportController> {
                           ),
                           if (c.isFound)
                             field(
-                              'Storage location (optional)',
+                              'Storage location (private, optional)',
                               c.storageLocationController,
                               c.validateStorageLocation,
                             ),

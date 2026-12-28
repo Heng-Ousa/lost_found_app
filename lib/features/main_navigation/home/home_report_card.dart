@@ -4,6 +4,7 @@ import 'package:l_f_app/core/widgets/app_network_image.dart';
 import 'package:l_f_app/features/item/models/item_model.dart';
 import 'package:l_f_app/features/saved_item/widgets/bookmark_button.dart';
 import '../../location/controllers/location_controller.dart';
+import '../../map/report_area.dart';
 import '../../../core/localization/locale_keys.dart';
 import '../../report_ui.dart' show yellow;
 
@@ -77,15 +78,18 @@ class HomeReportCard extends StatelessWidget {
                   style: subtitle,
                 ),
                 Obx(() {
+                  final center = report.showsPublicArea
+                      ? reportCenter(report)
+                      : null;
                   final distance = Get.find<LocationController>().distanceTo(
-                    report.locationLat,
-                    report.locationLng,
+                    center?.latitude,
+                    center?.longitude,
                   );
                   final dateText = MaterialLocalizations.of(
                     context,
                   ).formatMediumDate(date);
                   return Text(
-                    distance == null ? dateText : '$dateText · $distance',
+                    distance == null ? dateText : '$dateText · ~$distance',
                     style: subtitle?.copyWith(fontSize: 11),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

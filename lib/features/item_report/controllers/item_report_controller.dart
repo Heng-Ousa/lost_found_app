@@ -1,4 +1,5 @@
 import '../../ai/ai_api.dart';
+import '../../location/models/location_visibility.dart';
 import '../../item/models/item_model.dart';
 
 import 'package:flutter/material.dart';
@@ -180,12 +181,21 @@ class ItemReportController extends GetxController {
   }
 
   final location = Rxn<LatLng>();
+  final visibility = LocationVisibility.approximate.obs;
+
+  void hideLocation() {
+    location.value = null;
+    visibility.value = LocationVisibility.hidden;
+  }
 
   Future<void> pickLocation() async {
     final picked = await Get.to<LatLng>(
       () => LocationPickerPage(initial: location.value),
     );
-    if (picked != null) location.value = picked;
+    if (picked != null && !isClosed) {
+      location.value = picked;
+      visibility.value = LocationVisibility.approximate;
+    }
   }
 
   Future<void> pickImages() async {
@@ -247,6 +257,7 @@ class ItemReportController extends GetxController {
 
   void resetForm() {
     _clientRequestId = null;
+    visibility.value = LocationVisibility.approximate;
     reportType.value = ReportType.lost;
     selectedCategoryId.value = null;
     isSubmitting.value = false;
@@ -301,6 +312,7 @@ class ItemReportController extends GetxController {
         storageLocation: isFound
             ? _optionalText(storageLocationController.text)
             : null,
+        locationVisibility: visibility.value,
         locationLat: location.value?.latitude,
         locationLng: location.value?.longitude,
       );
@@ -406,6 +418,7 @@ class ItemReportController extends GetxController {
       selectedDateTime.value = original.dateTime?.toLocal();
       rewardController.text = original.rewardAmount?.toString() ?? '';
       storageLocationController.text = original.storageLocation ?? '';
+      visibility.value = original.locationVisibility;
       if (original.hasLocation) {
         location.value = LatLng(original.locationLat!, original.locationLng!);
       }

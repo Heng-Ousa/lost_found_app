@@ -19,14 +19,13 @@ class LocationPickerPage extends StatefulWidget {
 class _LocationPickerPageState extends State<LocationPickerPage> {
   final LocationController _location = Get.find<LocationController>();
   late LatLng _center = _start();
+  late bool _picked = widget.initial != null;
 
   LatLng _start() {
     final initial = widget.initial;
     if (initial != null) return initial;
 
-    final lat = _location.latitude.value;
-    final lng = _location.longitude.value;
-    if (lat != null && lng != null) return LatLng(lat, lng);
+    // The reporter may be at home. GPS centering requires a deliberate tap.
 
     return const LatLng(kDefaultLat, kDefaultLng);
   }
@@ -38,18 +37,26 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
     return Scaffold(
       appBar: AppBar(
         leading: const CloseButton(),
-        title: const Text('PICK LOCATION', style: heading),
+        title: const Text('INCIDENT LOCATION', style: heading),
       ),
       body: Stack(
         children: [
           GoogleMap(
-            initialCameraPosition: CameraPosition(target: _center, zoom: 16),
+            initialCameraPosition: CameraPosition(
+              target: _center,
+              zoom: widget.initial == null ? 12 : 16,
+            ),
             style: kMapStyle,
             myLocationEnabled: locationReady,
             myLocationButtonEnabled: locationReady,
             zoomControlsEnabled: false,
             mapToolbarEnabled: false,
-            onCameraMove: (position) => _center = position.target,
+            onCameraMove: (position) {
+              _center = position.target;
+              if (mounted && !_picked && _center != _start()) {
+                setState(() => _picked = true);
+              }
+            },
           ),
           // The tip of the pin sits exactly on the map centre.
           IgnorePointer(
@@ -67,8 +74,14 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
             child: SafeArea(
               child: FilledButton(
                 style: primaryAction,
-                onPressed: () => Get.back<LatLng>(result: _center),
-                child: const Text('Use this location'),
+                onPressed: _picked
+                    ? () => Get.back<LatLng>(result: _center)
+                    : null,
+                child: Text(
+                  _picked
+                      ? 'Use this location'
+                      : 'Move the map to place the pin',
+                ),
               ),
             ),
           ),

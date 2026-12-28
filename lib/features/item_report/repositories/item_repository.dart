@@ -27,6 +27,13 @@ class ItemRepository {
       throw const ApiException('Invalid item response');
     }
 
+    if (id != null &&
+        !request.sharesArea &&
+        (data['locationLat'] != null || data['locationLng'] != null)) {
+      throw const ApiException(
+        'The server still has this location. Update the server and retry hiding it.',
+      );
+    }
     return data['id'] as String;
   }
 }

@@ -1,9 +1,9 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:l_f_app/features/map/map_style.dart';
+import '../report_area.dart';
 
-/// Read-only map with one pin. Taps are handled by the parent widget.
+/// Read-only public area preview. Taps are handled by the parent widget.
 class MiniMap extends StatelessWidget {
   const MiniMap({super.key, required this.position, this.height = 110});
 
@@ -17,13 +17,19 @@ class MiniMap extends StatelessWidget {
       child: IgnorePointer(
         child: GoogleMap(
           // A new key rebuilds the map when the position changes.
-          key: ValueKey(position),
-          initialCameraPosition: CameraPosition(target: position, zoom: 16),
+          key: ValueKey(areaCenter(position)),
+          initialCameraPosition: CameraPosition(
+            target: areaCenter(position),
+            zoom: height < 140 ? 10.8 : 11.3,
+          ),
           style: kMapStyle,
-          markers: {
-            Marker(markerId: const MarkerId('pin'), position: position),
+          circles: {
+            reportArea(
+              id: 'area',
+              center: position,
+              color: Colors.blue.shade800,
+            ),
           },
-          liteModeEnabled: defaultTargetPlatform == TargetPlatform.android,
           zoomControlsEnabled: false,
           myLocationButtonEnabled: false,
           mapToolbarEnabled: false,

@@ -32,7 +32,7 @@ class ItemLocationCard extends StatelessWidget {
               padding: const EdgeInsets.all(12),
               child: Row(
                 children: [
-                  const Expanded(child: Text('Where it was reported')),
+                  const Expanded(child: Text('Approximate area')),
                   Text(
                     'Open map',
                     style: const TextStyle(

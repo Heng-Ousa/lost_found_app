@@ -1,4 +1,7 @@
 import 'dart:convert';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:l_f_app/features/location/models/location_visibility.dart';
+import 'package:l_f_app/features/map/report_area.dart';
 import 'package:l_f_app/features/ai/ai_api.dart';
 import 'package:l_f_app/features/main_navigation/home/home_report_card.dart';
 import 'package:l_f_app/features/item/models/item_model.dart';
@@ -24,6 +27,7 @@ import 'package:l_f_app/features/saved_item/controllers/saved_item_controller.da
 import 'package:l_f_app/features/saved_item/repositories/saved_item_repository.dart';
 
 import 'package:l_f_app/features/main_navigation/search/search_tab.dart';
+import 'support/test_location.dart';
 
 class MockSaved extends Mock implements SavedItemRepository {}
 
@@ -33,6 +37,7 @@ void main() {
   final requests = <RequestOptions>[];
 
   setUp(() {
+    registerTestLocation();
     requests.clear();
     final dio = Dio();
     dio.interceptors.add(
@@ -56,7 +61,7 @@ void main() {
               'status': 'OPEN',
               'description': 'Found near the library',
             },
-            '/api/items/report' => {'id': 'report'},
+            '/api/items/report' || '/api/items' => {'id': 'report'},
             '/api/ai/suggestions/items' => {
               'suggestion': {
                 'categoryId': 'wallets',
@@ -155,19 +160,154 @@ void main() {
           categoryId: 'wallets',
           rewardAmount: 10,
           storageLocation: 'Office',
+          locationLat: 11.56,
+          locationLng: 104.92,
         );
         final data = request.toJson();
+        expect(data['locationLat'], 11.56);
+        expect(data['locationLng'], 104.92);
         expect(data.containsKey('rewardAmount'), type == 'LOST');
         expect(data.containsKey('storageLocation'), type == 'FOUND');
         await ItemService(Get.find()).createItem(request, [], id: 'report');
         expect(requests.last.method, 'PUT');
         final update = requests.last.data as Map;
+        expect(update['locationLat'], 11.56);
+        expect(update['locationLng'], 104.92);
         expect(update.containsKey('type'), false);
         expect(update.containsKey('rewardAmount'), type == 'LOST');
         expect(update.containsKey('storageLocation'), type == 'FOUND');
       }
     },
   );
+
+  test('hidden requests omit both coordinates even with a stale draft', () {
+    const request = CreateItemRequest(
+      name: 'Wallet',
+      type: 'LOST',
+      categoryId: 'wallets',
+      locationVisibility: LocationVisibility.hidden,
+      locationLat: 11.567843,
+      locationLng: 104.891234,
+    );
+    expect(request.toJson()['locationVisibility'], 'HIDDEN');
+    expect(request.toJson().keys, isNot(contains('locationLat')));
+    expect(request.toJson().keys, isNot(contains('locationLng')));
+    expect(
+      areaCenter(const LatLng(-1.125, 104.891234)),
+      const LatLng(-1.12, 104.89),
+    );
+  });
+
+  test('hidden and resolved items cannot reappear on the public map', () {
+    for (final status in ['OPEN', 'CLOSED', 'RETURNED']) {
+      for (final mode in ['HIDDEN', 'APPROXIMATE', 'UNKNOWN']) {
+        final item = ItemModel.fromJson({
+          'id': 'report',
+          'name': 'Wallet',
+          'type': 'FOUND',
+          'status': status,
+          'createdAt': '2026-01-01T00:00:00Z',
+          'locationVisibility': mode,
+          'locationLat': 11.56,
+          'locationLng': 104.92,
+        });
+        expect(item.showsPublicArea, mode == 'APPROXIMATE' && status == 'OPEN');
+        if (mode != 'APPROXIMATE') expect(item.locationLat, isNull);
+      }
+    }
+  });
+
+  testWidgets(
+    'reporter previews an area, removes the location and submits privately',
+    (tester) async {
+      tester.view.physicalSize = const Size(375, 1800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        GetMaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Get.to(() => const ItemReportPage()),
+              child: const Text('Create'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+      final controller = Get.find<ItemReportController>();
+      controller.nameController.text = 'Wallet';
+      controller.selectCategory('wallets');
+      controller.location.value = const LatLng(11.567843, 104.891234);
+      await tester.pumpAndSettle();
+      final map = tester.widget<GoogleMap>(find.byType(GoogleMap));
+      expect(map.markers, isEmpty);
+      expect(map.circles.single.center, const LatLng(11.57, 104.89));
+      expect(map.circles.single.radius, 800);
+      await tester.tap(find.text('Remove'));
+      await tester.pumpAndSettle();
+      expect(controller.location.value, isNull);
+      expect(controller.visibility.value, LocationVisibility.hidden);
+      expect(find.byType(GoogleMap), findsNothing);
+      await tester.tap(find.text('Submit report'));
+      await tester.pumpAndSettle();
+      expect(requests.last.path, '/api/items');
+      final body = requests.last.data as Map;
+      expect(body['locationVisibility'], 'HIDDEN');
+      expect(body.containsKey('locationLat'), isFalse);
+      expect(body.containsKey('locationLng'), isFalse);
+      expect(find.text('Create'), findsOneWidget);
+    },
+  );
+
+  testWidgets('editing a located report sends an explicit removal on save', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 1650);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    Get.delete<ItemReportController>(force: true);
+    final original = ItemModel.fromJson({
+      'id': 'report',
+      'type': 'FOUND',
+      'name': 'Wallet',
+      'status': 'OPEN',
+      'createdAt': '2026-01-01T00:00:00Z',
+      'category': {'id': 'wallets', 'name': 'Wallets'},
+      'storageLocation': 'Locker 2',
+      'locationVisibility': 'APPROXIMATE',
+      'locationLat': 11.567843,
+      'locationLng': 104.891234,
+    });
+    ItemReportBinding(original).dependencies();
+    await tester.pumpWidget(
+      GetMaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Get.to(() => const ItemReportPage()),
+            child: const Text('Edit'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    expect(find.byType(GoogleMap), findsOneWidget);
+    await tester.tap(find.text('Hidden'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('remove the saved coordinates'), findsOneWidget);
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+    expect(requests.last.method, 'PUT');
+    expect(requests.last.path, '/api/items/report');
+    final update = requests.last.data as Map;
+    expect(update['locationVisibility'], 'HIDDEN');
+    expect(update['storageLocation'], 'Locker 2');
+    expect(update.containsKey('locationLat'), isFalse);
+    expect(update.containsKey('locationLng'), isFalse);
+  });
 
   testWidgets('long names leave the bookmark accessible on small screens', (
     tester,
